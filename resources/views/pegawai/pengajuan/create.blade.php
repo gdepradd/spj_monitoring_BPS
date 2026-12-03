@@ -14,28 +14,25 @@
                 <input type="text" value="{{ \Carbon\Carbon::now()->format('d/m/y') }}" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 shadow-sm cursor-not-allowed" disabled>
                 <input type="hidden" name="tanggal_pengajuan" value="{{ \Carbon\Carbon::now()->format('Y-m-d') }}">
             </div>
-            {{-- Tim pengaju. Satu orang bisa tergabung di beberapa tim, jadi:
-                 - satu tim  : ditetapkan otomatis, cukup ditampilkan;
-                 - banyak tim: pengaju memilih tim mana yang mengajukan;
-                 - tanpa tim : barisnya tidak dirender sama sekali. Peran pemeriksa
-                   umumnya memang tanpa tim, dan form ini bukan tempat mengurusnya. --}}
+            {{-- Tim pengaju. Semua pengajuan wajib atas nama Tim Kerja --}}
             @if($timPengaju->count() === 1)
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700">Tim yang mengajukan SPJ</label>
+                    <label class="block text-sm font-medium text-gray-700">Tim yang mengajukan SPJ <span class="text-red-500">*</span></label>
                     <p class="mt-1 font-semibold text-ui-text">{{ $timPengaju->first()->nama_tim }}</p>
-                    <p class="mt-1 text-xs text-ui-muted">Diambil otomatis dari tim akun Anda.</p>
+                    <input type="hidden" name="id_tim" value="{{ $timPengaju->first()->id_tim }}">
+                    <p class="mt-1 text-xs text-ui-muted">Pengajuan atas nama {{ $timPengaju->first()->nama_tim }}.</p>
                 </div>
-            @elseif($timPengaju->count() > 1)
+            @else
                 <div class="mb-4">
-                    <label for="id_tim" class="block text-sm font-medium text-gray-700">Tim yang mengajukan SPJ</label>
+                    <label for="id_tim" class="block text-sm font-medium text-gray-700">Tim yang mengajukan SPJ <span class="text-red-500">*</span></label>
                     <select id="id_tim" name="id_tim" required
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                        <option value="">— Pilih tim —</option>
+                        <option value="">— Pilih Tim Pengaju —</option>
                         @foreach($timPengaju as $tim)
                             <option value="{{ $tim->id_tim }}" @selected((string) old('id_tim', '') === (string) $tim->id_tim)>{{ $tim->nama_tim }}</option>
                         @endforeach
                     </select>
-                    <p class="mt-1 text-xs text-ui-muted">Anda tergabung di beberapa tim. Pilih tim yang mengajukan SPJ ini.</p>
+                    <p class="mt-1 text-xs text-ui-muted">Pengajuan harus atas nama Tim Kerja.</p>
                     @error('id_tim') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                 </div>
             @endif
@@ -47,8 +44,12 @@
             </div>
 
             <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Nama Penerima</label>
-                <input type="text" name="nama_penerima" value="{{ old('nama_penerima') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                <label class="block text-sm font-medium text-gray-700">
+                    Penerima Pembayaran <span class="text-xs font-normal text-ui-muted">(Opsional jika mengisi Daftar Penerima Pembayaran di bawah)</span>
+                </label>
+                <input type="text" name="nama_penerima" value="{{ old('nama_penerima') }}" 
+                       placeholder="Nama penerima pembayaran / kosongkan bila dirinci pada daftar penerima di bawah"
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                 @error('nama_penerima') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
             </div>
             <!-- <div>

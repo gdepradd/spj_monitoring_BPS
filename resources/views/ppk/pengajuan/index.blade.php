@@ -1,62 +1,77 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="text-sm font-medium text-purple-600">
-                POV 3 — Pencairan
+            <p class="text-sm font-semibold text-purple-600">
+                Pejabat Pembuat Komitmen (PPK)
             </p>
-
-            <h2 class="text-xl font-bold text-gray-800">
+            <h2 class="text-xl font-bold text-gray-900 leading-tight">
                 Daftar Pengajuan PPK
             </h2>
-
             <p class="mt-1 text-sm text-gray-500">
-                Pengajuan yang telah selesai melalui tahap verifikasi.
+                Kelola verifikasi ketersediaan dana dan persetujuan Surat Perintah Pembayaran (SPP).
             </p>
         </div>
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+
+            {{-- Tabs Navigasi Filter --}}
+            <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-3">
+                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'semua']) }}"
+                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'semua' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                    <span>Semua Menunggu</span>
+                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'semua' ? 'bg-purple-800 text-white' : 'bg-gray-100 text-gray-700' }}">
+                        {{ $countVerifikasiDana + $countDanaTertunda + ($countMenungguSpp ?? $countMenungguSpm) }}
+                    </span>
+                </a>
+
+                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'verifikasi_dana']) }}"
+                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'verifikasi_dana' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                    <span>Verifikasi Ketersediaan Dana</span>
+                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'verifikasi_dana' ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' }}">
+                        {{ $countVerifikasiDana }}
+                    </span>
+                </a>
+
+                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'tertunda']) }}"
+                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'tertunda' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                    <span>Pengajuan Tertunda</span>
+                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'tertunda' ? 'bg-purple-800 text-white' : 'bg-amber-100 text-amber-700' }}">
+                        {{ $countDanaTertunda }}
+                    </span>
+                </a>
+
+                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'spp']) }}"
+                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ in_array($tab, ['spp', 'spm']) ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                    <span>Persetujuan SPP</span>
+                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ in_array($tab, ['spp', 'spm']) ? 'bg-purple-800 text-white' : 'bg-blue-100 text-blue-700' }}">
+                        {{ $countMenungguSpp ?? $countMenungguSpm }}
+                    </span>
+                </a>
+            </div>
 
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-
-                <div class="border-b border-gray-100 px-6 py-5">
-                    <h3 class="text-lg font-bold text-gray-900">
-                        Pengajuan Menunggu PPK
-                    </h3>
-
-                    <p class="mt-1 text-sm text-gray-500">
-                        Periksa hasil Verifikator 1, 2, dan 3 sebelum memproses pengajuan.
-                    </p>
-                </div>
-
                 @if ($pengajuan->count() > 0)
-
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200">
-
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-5 py-3 text-left text-xs font-semibold uppercase text-gray-500">
                                         No. Pengajuan
                                     </th>
-
                                     <th class="px-5 py-3 text-left text-xs font-semibold uppercase text-gray-500">
                                         Pengaju
                                     </th>
-
                                     <th class="px-5 py-3 text-left text-xs font-semibold uppercase text-gray-500">
                                         Tanggal
                                     </th>
-
                                     <th class="px-5 py-3 text-left text-xs font-semibold uppercase text-gray-500">
                                         Nominal
                                     </th>
-
                                     <th class="px-5 py-3 text-left text-xs font-semibold uppercase text-gray-500">
                                         Status
                                     </th>
-
                                     <th class="px-5 py-3 text-center text-xs font-semibold uppercase text-gray-500">
                                         Aksi
                                     </th>
@@ -64,64 +79,57 @@
                             </thead>
 
                             <tbody class="divide-y divide-gray-100 bg-white">
-
                                 @foreach ($pengajuan as $item)
                                     <tr class="hover:bg-gray-50">
-
                                         <td class="whitespace-nowrap px-5 py-4">
                                             <p class="font-semibold text-gray-900">
                                                 {{ $item->no_pengajuan }}
                                             </p>
+                                            <p class="text-xs text-gray-500">
+                                                {{ $item->tim_pengaju ?? '-' }}
+                                            </p>
                                         </td>
 
-                                        <td class="px-5 py-4">
-                                            {{ $item->pemohon?->nama_lengkap ?? '-' }}
+                                        <td class="px-5 py-4 text-sm text-gray-800">
+                                            {{ $item->pemohon?->nama_lengkap ?? $item->user?->name ?? '-' }}
                                         </td>
 
                                         <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
                                             {{ \Carbon\Carbon::parse($item->tanggal_pengajuan)->format('d M Y') }}
                                         </td>
 
-                                        <td class="whitespace-nowrap px-5 py-4 font-semibold text-gray-800">
+                                        <td class="whitespace-nowrap px-5 py-4 font-bold text-gray-900">
                                             Rp {{ number_format($item->total_nominal, 0, ',', '.') }}
                                         </td>
 
-                                        <td class="px-5 py-4">
-                                            <span
-                                                class="inline-flex rounded-full bg-purple-100 px-3 py-1
-                                                         text-xs font-semibold text-purple-700">
-                                                {{ $item->status?->nama_status ?? 'Proses PPK' }}
-                                            </span>
+                                        <td class="px-5 py-4 whitespace-nowrap">
+                                            <x-status-badge :status="$item->status?->kode_status" />
                                         </td>
 
                                         <td class="whitespace-nowrap px-5 py-4 text-center">
                                             <a href="{{ route('ppk.pengajuan.show', $item->id_pengajuan) }}"
-                                                class="inline-flex items-center rounded-lg bg-purple-600
-                                                       px-4 py-2 text-sm font-semibold text-white
-                                                       shadow-sm transition hover:bg-purple-700">
-                                                Lihat Detail
+                                                class="inline-flex items-center rounded-lg bg-purple-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-purple-700">
+                                                Proses / Detail →
                                             </a>
                                         </td>
-
                                     </tr>
                                 @endforeach
-
                             </tbody>
                         </table>
                     </div>
                 @else
-                    <div class="px-6 py-12 text-center">
-                        <h4 class="font-semibold text-gray-900">
-                            Belum Ada Pengajuan
+                    <div class="px-6 py-14 text-center space-y-2">
+                        <div class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 text-xl">
+                            📭
+                        </div>
+                        <h4 class="font-bold text-gray-900 text-base">
+                            Tidak Ada Pengajuan
                         </h4>
-
-                        <p class="mt-1 text-sm text-gray-500">
-                            Belum ada pengajuan yang masuk ke tahap PPK.
+                        <p class="text-sm text-gray-500 max-w-sm mx-auto">
+                            Tidak ada pengajuan yang membutuhkan tindakan PPK pada kategori ini saat ini.
                         </p>
                     </div>
-
                 @endif
-
             </div>
 
         </div>

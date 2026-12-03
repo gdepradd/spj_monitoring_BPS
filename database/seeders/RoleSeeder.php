@@ -11,7 +11,7 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             ['nama_role' => 'pegawai', 'keterangan' => 'Pegawai/pemohon pengajuan pembayaran'],
-            ['nama_role' => 'verifikator', 'keterangan' => 'Verifikator tahap 1, 2, atau 3'],
+            ['nama_role' => 'verifikator', 'keterangan' => 'Verifikator tahap 1 atau 2'],
             ['nama_role' => 'ppk', 'keterangan' => 'Pejabat Pembuat Komitmen'],
             ['nama_role' => 'bendahara', 'keterangan' => 'Bendahara'],
             ['nama_role' => 'ppspm', 'keterangan' => 'PPSPM'],

@@ -17,6 +17,8 @@ class StatusPencairan extends Model
     public const REVISI = 2;
     public const DITOLAK = 3;
     public const SELESAI = 4;
+    public const MENUNGGU = 5;
+    public const TERTUNDA = 6;
 
     protected $table = 'status_pencairan';
     protected $primaryKey = 'id_status_pencairan';

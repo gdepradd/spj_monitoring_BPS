@@ -31,6 +31,8 @@ Route::middleware(['auth', 'role:ppk'])->prefix('ppk')->name('ppk.')->group(func
     Route::get('/dashboard', [PpkController::class, 'dashboard'])->name('dashboard');
     Route::get('/pengajuan', [PpkController::class, 'index'])->name('pengajuan.index');
     Route::get('/pengajuan/{id}', [PpkController::class, 'show'])->name('pengajuan.show');
+    Route::post('/pengajuan/{id}/verifikasi-dana', [PpkController::class, 'verifikasiDana'])->name('pengajuan.verifikasi-dana');
+    Route::post('/pengajuan/{id}/setujui-spp', [PpkController::class, 'setujuiSpp'])->name('pengajuan.setujui-spp');
     Route::post('/pengajuan/{id}/terbitkan-spm', [PpkController::class, 'terbitkanSpm'])->name('pengajuan.terbitkan-spm');
     Route::get('/riwayat', [PpkController::class, 'riwayat'])->name('riwayat');
 });
@@ -52,6 +54,8 @@ Route::middleware(['auth', 'role:ppspm'])->prefix('ppspm')->name('ppspm.')->grou
     Route::get('/dashboard', [PpspmController::class, 'dashboard'])->name('dashboard');
     Route::get('/pengajuan', [PpspmController::class, 'index'])->name('pengajuan.index');
     Route::get('/pengajuan/{id}', [PpspmController::class, 'show'])->name('pengajuan.show');
+    Route::post('/pengajuan/{id}/keputusan', [PpspmController::class, 'keputusan'])->name('pengajuan.keputusan');
+    Route::post('/pengajuan/{id}/kppn-keputusan', [PpspmController::class, 'kppnKeputusan'])->name('pengajuan.kppn-keputusan');
     Route::post('/pengajuan/{id}/ajukan-kemenkeu', [PpspmController::class, 'ajukanKemenkeu'])->name('pengajuan.ajukan-kemenkeu');
     Route::get('/riwayat', [PpspmController::class, 'riwayat'])->name('riwayat');
 });
@@ -117,7 +121,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('tim', TimController::class)->except('show')->parameters(['tim' => 'tim']);
     });
 Route::middleware(['auth', 'role:verifikator'])->prefix('verifikator')->name('verifikator.')->group(function () {
-    Route::redirect('/dashboard', '/verifikator/pengajuan')->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/pengajuan', [VerifikatorPengajuanController::class, 'index'])->name('pengajuan.index');
     Route::get('/pengajuan/{id}', [VerifikatorPengajuanController::class, 'show'])->name('pengajuan.show');
     Route::post('/pengajuan/{id}/keputusan', [VerifikatorPengajuanController::class, 'keputusan'])->name('pengajuan.keputusan');

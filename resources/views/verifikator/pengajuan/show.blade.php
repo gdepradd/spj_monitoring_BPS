@@ -11,7 +11,7 @@
 
         $verifikasi2 = $pengajuan->verifikasi->where('tahap', 2)->sortByDesc('id_verifikasi')->first();
 
-        $verifikasi3 = $pengajuan->verifikasi->where('tahap', 3)->sortByDesc('id_verifikasi')->first();
+        $verifikasiPpk = $pengajuan->ppk->where('tahap', 'VERIFIKASI_DANA')->sortByDesc('id_ppk')->first();
 
         $urutanVerifikator = (int) auth()->user()->urutan_verifikator;
     @endphp
@@ -130,7 +130,7 @@
 
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-medium uppercase text-ui-muted">
-                            Nama Penerima
+                            Penerima Pembayaran
                         </dt>
 
                         <dd class="mt-1 font-semibold">
@@ -311,140 +311,100 @@
                             {{-- ACC = ID 2 --}}
                             {{-- ===================================== --}}
                             <label
-                                class="cursor-pointer rounded-xl
-                                       border-2 p-5 transition"
+                                class="cursor-pointer rounded-xl border-2 p-5 transition shadow-sm"
                                 :class="keputusan == '2' ?
-                                    'border-green-500 bg-green-50' :
-                                    'border-gray-200 bg-white hover:border-green-300'">
+                                    'border-emerald-700 bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-md' :
+                                    'border-emerald-400 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100'">
 
                                 <input type="radio" name="id_status_verifikasi" value="2" x-model="keputusan"
                                     class="sr-only" required>
 
-
                                 <div class="flex items-start gap-3">
-
                                     <div
-                                        class="flex h-10 w-10
-                                               flex-shrink-0 items-center
-                                               justify-center rounded-full
-                                               bg-green-100
-                                               font-bold text-green-600">
+                                        class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold transition text-base"
+                                        :class="keputusan == '2' ? 'bg-white text-emerald-700 shadow-sm' : 'bg-emerald-200 text-emerald-800'">
                                         ✓
                                     </div>
 
-
                                     <div>
-
-                                        <p class="font-bold text-gray-900">
+                                        <p class="text-base font-bold"
+                                           :class="keputusan == '2' ? 'text-white font-black' : 'text-emerald-950'">
                                             ACC
                                         </p>
-
-                                        <p class="mt-1 text-xs text-gray-500">
-
-                                            @if ($urutanVerifikator === 3)
-                                                Lolos verifikasi dan diteruskan
-                                                ke Bendahara.
+                                        <p class="mt-1 text-xs"
+                                           :class="keputusan == '2' ? 'text-emerald-100 font-medium' : 'text-emerald-800'">
+                                            @if ($urutanVerifikator === 2)
+                                                Lolos verifikasi dan diteruskan ke PPK untuk verifikasi ketersediaan dana.
                                             @else
-                                                Lanjut ke tahap verifikasi
-                                                berikutnya.
+                                                Lolos verifikasi dan lanjut ke Verifikator 2.
                                             @endif
-
                                         </p>
-
                                     </div>
-
                                 </div>
-
                             </label>
-
-
 
                             {{-- ===================================== --}}
                             {{-- REVISI = ID 3 --}}
                             {{-- ===================================== --}}
                             <label
-                                class="cursor-pointer rounded-xl
-                                       border-2 p-5 transition"
+                                class="cursor-pointer rounded-xl border-2 p-5 transition shadow-sm"
                                 :class="keputusan == '3' ?
-                                    'border-orange-500 bg-orange-50' :
-                                    'border-gray-200 bg-white hover:border-orange-300'">
+                                    'border-amber-600 bg-amber-500 text-white ring-2 ring-amber-300 shadow-md' :
+                                    'border-amber-400 bg-amber-50/80 text-amber-950 hover:bg-amber-100'">
 
                                 <input type="radio" name="id_status_verifikasi" value="3" x-model="keputusan"
                                     class="sr-only" required>
 
-
                                 <div class="flex items-start gap-3">
-
                                     <div
-                                        class="flex h-10 w-10
-                                               flex-shrink-0 items-center
-                                               justify-center rounded-full
-                                               bg-orange-100
-                                               font-bold text-orange-600">
+                                        class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold transition text-base"
+                                        :class="keputusan == '3' ? 'bg-white text-amber-700 shadow-sm' : 'bg-amber-200 text-amber-800'">
                                         !
                                     </div>
 
-
                                     <div>
-
-                                        <p class="font-bold text-gray-900">
+                                        <p class="text-base font-bold"
+                                           :class="keputusan == '3' ? 'text-white font-black' : 'text-amber-950'">
                                             Revisi
                                         </p>
-
-                                        <p class="mt-1 text-xs text-gray-500">
-                                            Kembalikan pengajuan kepada
-                                            pegawai untuk diperbaiki.
+                                        <p class="mt-1 text-xs"
+                                           :class="keputusan == '3' ? 'text-amber-100 font-medium' : 'text-amber-800'">
+                                            Kembalikan pengajuan kepada pegawai untuk diperbaiki.
                                         </p>
-
                                     </div>
-
                                 </div>
-
                             </label>
-
-
 
                             {{-- ===================================== --}}
                             {{-- TOLAK = ID 4 --}}
                             {{-- ===================================== --}}
                             <label
-                                class="cursor-pointer rounded-xl
-                                       border-2 p-5 transition"
+                                class="cursor-pointer rounded-xl border-2 p-5 transition shadow-sm"
                                 :class="keputusan == '4' ?
-                                    'border-red-500 bg-red-50' :
-                                    'border-gray-200 bg-white hover:border-red-300'">
+                                    'border-rose-700 bg-rose-600 text-white ring-2 ring-rose-300 shadow-md' :
+                                    'border-rose-400 bg-rose-50/80 text-rose-950 hover:bg-rose-100'">
 
                                 <input type="radio" name="id_status_verifikasi" value="4" x-model="keputusan"
                                     class="sr-only" required>
 
-
                                 <div class="flex items-start gap-3">
-
                                     <div
-                                        class="flex h-10 w-10
-                                               flex-shrink-0 items-center
-                                               justify-center rounded-full
-                                               bg-red-100
-                                               font-bold text-red-600">
-                                        ×
+                                        class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold transition text-base"
+                                        :class="keputusan == '4' ? 'bg-white text-rose-700 shadow-sm' : 'bg-rose-200 text-rose-800'">
+                                        ✕
                                     </div>
-
 
                                     <div>
-
-                                        <p class="font-bold text-gray-900">
+                                        <p class="text-base font-bold"
+                                           :class="keputusan == '4' ? 'text-white font-black' : 'text-rose-950'">
                                             Tolak
                                         </p>
-
-                                        <p class="mt-1 text-xs text-gray-500">
-                                            Pengajuan ditolak dan proses
-                                            dihentikan.
+                                        <p class="mt-1 text-xs"
+                                           :class="keputusan == '4' ? 'text-rose-100 font-medium' : 'text-rose-800'">
+                                            Pengajuan ditolak secara permanen dan proses dihentikan.
                                         </p>
-
                                     </div>
-
                                 </div>
-
                             </label>
 
                         </div>
@@ -514,62 +474,33 @@
                     {{-- ============================================= --}}
                     <div x-show="keputusan" class="mt-6 rounded-lg border p-4"
                         :class="{
-                            'border-green-200 bg-green-50': keputusan == '2',
-                        
-                            'border-orange-200 bg-orange-50': keputusan == '3',
-                        
-                            'border-red-200 bg-red-50': keputusan == '4'
+                            'border-emerald-300 bg-emerald-50': keputusan == '2',
+                            'border-amber-300 bg-amber-50': keputusan == '3',
+                            'border-rose-300 bg-rose-50': keputusan == '4'
                         }">
 
                         <template x-if="keputusan == '2'">
-
-                            <p class="text-sm text-green-700">
-
+                            <p class="text-sm text-emerald-800">
                                 @if ($urutanVerifikator === 1)
-                                    Setelah disetujui, pengajuan akan
-                                    diteruskan ke
-                                    <strong>Verifikator 2</strong>.
-                                @elseif ($urutanVerifikator === 2)
-                                    Setelah disetujui, pengajuan akan
-                                    diteruskan ke
-                                    <strong>Verifikator 3</strong>.
+                                    Setelah disetujui, pengajuan akan diteruskan ke <strong>Verifikator 2</strong>.
                                 @else
-                                    Setelah Verifikator 3 menyetujui,
-                                    pengajuan akan masuk ke
-                                    <strong>Menunggu Pencairan</strong>
-                                    dan diteruskan ke
-                                    <strong>Bendahara</strong> untuk
-                                    menentukan metode pembayaran.
+                                    Setelah disetujui, pengajuan akan diteruskan ke <strong>Pejabat Pembuat Komitmen (PPK)</strong> untuk verifikasi ketersediaan dana.
                                 @endif
-
                             </p>
-
                         </template>
-
 
                         <template x-if="keputusan == '3'">
-
-                            <p class="text-sm text-orange-700">
-                                Pengajuan akan dikembalikan kepada
-                                pegawai untuk diperbaiki.
+                            <p class="text-sm text-amber-800">
+                                Pengajuan akan dikembalikan kepada pegawai untuk diperbaiki sesuai catatan verifikator.
                             </p>
-
                         </template>
-
 
                         <template x-if="keputusan == '4'">
-
-                            <p class="text-sm text-red-700">
-                                Pengajuan akan berstatus
-                                <strong>Ditolak</strong> dan tidak
-                                diteruskan ke tahap berikutnya.
+                            <p class="text-sm text-rose-800">
+                                Pengajuan akan berstatus <strong>Ditolak</strong> dan proses dihentikan.
                             </p>
-
                         </template>
-
                     </div>
-
-
 
                     {{-- ============================================= --}}
                     {{-- TOMBOL --}}
@@ -591,27 +522,26 @@
                             ← Kembali
                         </a>
 
-
                         <button type="submit" :disabled="!keputusan || submitting"
-                            class="inline-flex items-center
-                                   justify-center rounded-lg
-                                   bg-green-600 px-6 py-2.5
-                                   text-sm font-semibold text-white
-                                   shadow-sm transition
-                                   hover:bg-green-700
-                                   disabled:cursor-not-allowed
-                                   disabled:bg-gray-300">
+                            class="inline-flex items-center justify-center rounded-lg px-6 py-2.5 text-sm font-bold text-white shadow transition disabled:cursor-not-allowed disabled:bg-gray-300"
+                            :class="{
+                                'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200': keputusan == '2',
+                                'bg-amber-500 hover:bg-amber-600 shadow-amber-200': keputusan == '3',
+                                'bg-rose-600 hover:bg-rose-700 shadow-rose-200': keputusan == '4',
+                                'bg-gray-400': !keputusan
+                            }">
 
-                            <span x-show="!submitting">
-                                Simpan Keputusan
+                            <span x-show="!submitting" class="flex items-center gap-2">
+                                <span x-show="keputusan == '2'">✓ Simpan Keputusan (ACC)</span>
+                                <span x-show="keputusan == '3'">! Simpan Keputusan (Revisi)</span>
+                                <span x-show="keputusan == '4'">✕ Simpan Keputusan (Tolak)</span>
+                                <span x-show="!keputusan">Simpan Keputusan</span>
                             </span>
 
                             <span x-show="submitting">
                                 Menyimpan...
                             </span>
-
                         </button>
-
                     </div>
 
                 </form>
@@ -670,11 +600,14 @@
 
 
                     {{-- ============================================= --}}
-                    {{-- VERIFIKATOR 3 --}}
+                    {{-- VERIFIKASI PPK (KETERSEDIAAN DANA) --}}
                     {{-- ============================================= --}}
-                    <x-timeline-item :label="'Verifikator 3' .
-                        ($verifikasi3?->verifikator ? ' (' . $verifikasi3->verifikator->nama_lengkap . ')' : '')" :status="$verifikasi3?->statusVerifikasi" :aktif="$pengajuan->isTahapAktif('VERIFIKASI_3')" :waktu="$verifikasi3?->tanggal_verifikasi"
-                        :catatan="$verifikasi3?->catatan" />
+                    <x-timeline-item :label="'Verifikasi PPK' .
+                        ($verifikasiPpk?->user ? ' (' . $verifikasiPpk->user->nama_lengkap . ')' : '')" 
+                        :status="$verifikasiPpk ? ((int)$verifikasiPpk->id_status === \App\Models\StatusPencairan::ACC ? 'ACC' : ((int)$verifikasiPpk->id_status === \App\Models\StatusPencairan::TERTUNDA ? 'TERTUNDA' : 'DITOLAK')) : null" 
+                        :aktif="$pengajuan->isTahapAktif('VERIFIKASI_PPK')" 
+                        :waktu="$verifikasiPpk?->tanggal_proses ?? $verifikasiPpk?->created_at"
+                        :catatan="$verifikasiPpk?->catatan" />
 
                 </div>
 

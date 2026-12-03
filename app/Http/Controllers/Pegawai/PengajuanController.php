@@ -138,11 +138,8 @@ class PengajuanController extends Controller
 
     /**
      * Tim yang diikuti akun yang sedang login.
-     *
-     * Satu orang bisa tergabung di beberapa tim, jadi form harus menanyakan
-     * tim mana yang mengajukan. Koleksi kosong berarti akun ini belum
-     * dimasukkan ke tim mana pun oleh admin — form tetap bisa dipakai, hanya
-     * tanpa tim pengaju.
+     * Semua pengajuan SPJ wajib atas nama Tim Kerja.
+     * Bila akun belum didaftarkan ke tim di pivot tim_user, tampilkan seluruh tim kerja.
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\Tim>
      */
@@ -151,30 +148,37 @@ class PengajuanController extends Controller
         $user = auth()->user();
         $user?->loadMissing('tim');
 
-        return $user?->tim ?? collect();
+        $tim = $user?->tim ?? collect();
+
+        if ($tim->isEmpty()) {
+            return \App\Models\Tim::orderBy('nama_tim')->get();
+        }
+
+        return $tim;
     }
 
 
     /**
      * Tim yang dipakai sebagai pengaju untuk satu kiriman form.
      *
-     * Nilai dari form sudah dipastikan milik akun ini oleh form request, jadi
-     * di sini cukup dicocokkan ke koleksi tim yang diikuti. Bila akun hanya
-     * punya satu tim, timnya dipakai tanpa perlu dikirim dari form.
-     *
      * @return \App\Models\Tim|null
      */
     private function timTerpilih(?string $idTim)
     {
-        $tim = $this->timPengaju();
+        $timList = $this->timPengaju();
 
-        if ($tim->count() === 1) {
-            return $tim->first();
+        if (! empty($idTim)) {
+            $found = $timList->firstWhere('id_tim', (int) $idTim) ?? \App\Models\Tim::find((int) $idTim);
+            if ($found) {
+                return $found;
+            }
         }
 
-        return $idTim === null
-            ? null
-            : $tim->firstWhere('id_tim', (int) $idTim);
+        if ($timList->count() === 1) {
+            return $timList->first();
+        }
+
+        return $timList->first();
     }
 
 
@@ -210,6 +214,19 @@ class PengajuanController extends Controller
         $tim = $this->timTerpilih($request->input('id_tim'));
 
         $pengajuan = DB::transaction(function () use ($request, $statusAwal, $lewatiTahap1, $pengaju, $tim) {
+            $penerimaList = collect($request->input('penerima', []))
+                ->filter(fn ($p) => !empty(trim($p['nama_penerima'] ?? '')) && (float) ($p['nominal'] ?? 0) > 0)
+                ->values();
+
+            $namaPenerima = trim((string) $request->nama_penerima);
+            if ($namaPenerima === '' && $penerimaList->isNotEmpty()) {
+                if ($penerimaList->count() === 1) {
+                    $namaPenerima = $penerimaList->first()['nama_penerima'];
+                } else {
+                    $namaPenerima = $penerimaList->first()['nama_penerima'] . ' dkk. (' . $penerimaList->count() . ' penerima)';
+                }
+            }
+
             $pengajuan = Pengajuan::create([
                 'no_pengajuan' => $this->generateNoPengajuan(
                     \Carbon\Carbon::parse($request->tanggal_pengajuan)->format('Ymd')
@@ -226,7 +243,7 @@ class PengajuanController extends Controller
                 // cuplikan nama agar dokumen lama tidak berubah bila tim diganti nama.
                 'id_tim' => $tim?->id_tim,
                 'tim_pengaju' => $tim?->nama_tim,
-                'nama_penerima' => $request->nama_penerima,
+                'nama_penerima' => $namaPenerima ?: null,
                 'catatan_pengaju' => $request->catatan_pengaju,
             ]);
             \App\Services\FonnteService::notifyRole('verifikator', \App\Services\FonnteService::formatDetail(
@@ -382,27 +399,63 @@ class PengajuanController extends Controller
     */
    public function update(UpdatePengajuanRequest $request, Pengajuan $pengajuan)
     {
-        // 1. Cari riwayat verifikasi terakhir untuk pengajuan ini
+        // 1. Tentukan status tujuan perbaikan berdasarkan pihak yang meminta revisi terakhir
+        $ppspmRevisi = $pengajuan->ppspm()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_ppspm')->first();
+        $bendaharaRevisi = $pengajuan->bendahara()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_bendahara')->first();
+        $ppkRevisi = $pengajuan->ppk()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_ppk')->first();
         $verifikasiTerakhir = $pengajuan->verifikasi()->latest('id_verifikasi')->first();
 
-        // 2. Tentukan kode status kembalian berdasarkan tahap terakhir
-        if ($verifikasiTerakhir) {
-            // Jika yang merevisi Verifikator 3, maka status kembali ke VERIFIKASI_3, dst.
-            $kodeStatusBaru = 'VERIFIKASI_' . $verifikasiTerakhir->tahap;
+        // Cari pihak yang meminta revisi paling mutakhir
+        $revisiList = collect([
+            ['role' => 'ppspm', 'waktu' => $ppspmRevisi?->tanggal_proses ?? $ppspmRevisi?->created_at],
+            ['role' => 'bendahara', 'waktu' => $bendaharaRevisi?->tanggal_proses ?? $bendaharaRevisi?->created_at],
+            ['role' => 'ppk', 'waktu' => $ppkRevisi?->tanggal_proses ?? $ppkRevisi?->created_at],
+            ['role' => 'verifikator', 'waktu' => ($verifikasiTerakhir && (int) $verifikasiTerakhir->id_status_verifikasi === 3) ? ($verifikasiTerakhir->tanggal_verifikasi ?? $verifikasiTerakhir->created_at) : null],
+        ])->filter(fn ($item) => !is_null($item['waktu']))->sortByDesc('waktu')->first();
+
+        $latestRole = $revisiList['role'] ?? null;
+
+        if ($latestRole === 'ppspm') {
+            // Setelah direvisi oleh pengaju dari revisi PPSPM atau KPPN,
+            // pengajuan diperiksa kembali oleh PPK untuk disetujui kembali.
+            $kodeStatusBaru = 'PROSES_PPK';
+            $targetRole = 'ppk';
+        } elseif ($latestRole === 'bendahara') {
+            $kodeStatusBaru = 'MENUNGGU_PENCAIRAN';
+            $targetRole = 'bendahara';
+        } elseif ($latestRole === 'ppk') {
+            $kodeStatusBaru = 'VERIFIKASI_PPK';
+            $targetRole = 'ppk';
+        } elseif ($verifikasiTerakhir) {
+            $kodeStatusBaru = 'VERIFIKASI_' . min(2, (int) $verifikasiTerakhir->tahap);
+            $targetRole = 'verifikator';
         } else {
-            // Jika belum pernah diverifikasi sama sekali, kembali ke DIAJUKAN
             $kodeStatusBaru = 'DIAJUKAN';
+            $targetRole = 'verifikator';
         }
 
-        // 3. Ambil id_status dari tabel status pengajuan
+        // 2. Ambil id_status dari tabel status pengajuan
         $statusTarget = StatusPengajuan::where('kode_status', $kodeStatusBaru)->firstOrFail();
 
         $tim = $this->timTerpilih($request->input('id_tim'));
 
-        // 4. Update data pengajuan beserta daftar penerimanya, dalam satu transaksi
+        // 3. Update data pengajuan beserta daftar penerimanya, dalam satu transaksi
         //    supaya pengajuan tidak pernah tersimpan dengan daftar penerima yang
         //    separuh terhapus.
         DB::transaction(function () use ($request, $pengajuan, $statusTarget, $tim) {
+            $penerimaList = collect($request->input('penerima', []))
+                ->filter(fn ($p) => !empty(trim($p['nama_penerima'] ?? '')) && (float) ($p['nominal'] ?? 0) > 0)
+                ->values();
+
+            $namaPenerima = trim((string) $request->nama_penerima);
+            if ($namaPenerima === '' && $penerimaList->isNotEmpty()) {
+                if ($penerimaList->count() === 1) {
+                    $namaPenerima = $penerimaList->first()['nama_penerima'];
+                } else {
+                    $namaPenerima = $penerimaList->first()['nama_penerima'] . ' dkk. (' . $penerimaList->count() . ' penerima)';
+                }
+            }
+
             $pengajuan->update([
                 'perihal'           => \Illuminate\Support\Str::limit($request->keterangan, 100, '...'),
                 'keterangan'        => $request->keterangan,
@@ -412,7 +465,7 @@ class PengajuanController extends Controller
                 // supaya data pengajuan lama tidak terhapus saat revisi.
                 'id_tim'            => $tim?->id_tim ?? $pengajuan->id_tim,
                 'tim_pengaju'       => $tim?->nama_tim ?? $pengajuan->tim_pengaju,
-                'nama_penerima'     => $request->nama_penerima,
+                'nama_penerima'     => $namaPenerima ?: null,
                 'catatan_pengaju'   => $request->catatan_pengaju,
                 'id_status'         => $statusTarget->id_status, // Status dinamis masuk ke sini
             ]);
@@ -425,7 +478,7 @@ class PengajuanController extends Controller
         });
 
         FonnteService::notifyRole(
-            'verifikator',
+            $targetRole,
             FonnteService::formatDetail(
                 $pengajuan,
                 'REVISI PENGAJUAN DIKIRIM',
@@ -433,7 +486,7 @@ class PengajuanController extends Controller
             )
         );
 
-        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan berhasil diperbaiki dan dikembalikan ke pemeriksa terakhir.');
+        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan berhasil diperbaiki dan dikembalikan ke pemeriksa terkait.');
     }
 
 

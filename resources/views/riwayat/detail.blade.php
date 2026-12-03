@@ -78,7 +78,7 @@
                         <dd class="mt-1">{{ $pengajuan->bulan_kegiatan ?? '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium uppercase text-ui-muted">Nama Penerima</dt>
+                        <dt class="text-xs font-medium uppercase text-ui-muted">Penerima Pembayaran</dt>
                         <dd class="mt-1">{{ $pengajuan->nama_penerima ?? '-' }}</dd>
                     </div>
 

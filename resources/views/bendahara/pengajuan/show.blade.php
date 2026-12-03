@@ -58,19 +58,48 @@
                             
                             <!-- Pilih Keputusan -->
                             <div>
-                                <label class="block font-medium text-sm text-gray-700 mb-2">Keputusan:</label>
-                                <div class="flex space-x-4">
-                                    <label class="flex items-center space-x-2">
-                                        <input type="radio" name="id_status_pencairan" value="1" x-model="keputusan" required class="text-green-600">
-                                        <span class="font-semibold text-green-700">ACC & Lanjut</span>
+                                <label class="block font-bold text-sm text-gray-800 mb-2">Keputusan Bendahara:</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <label class="cursor-pointer rounded-xl border-2 p-3.5 transition flex items-center gap-2.5 shadow-sm"
+                                        :class="keputusan == '1' ?
+                                            'border-emerald-700 bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-md font-bold' :
+                                            'border-emerald-400 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100'">
+                                        <input type="radio" name="id_status_pencairan" value="1" x-model="keputusan" required class="sr-only">
+                                        <div class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full font-bold text-xs"
+                                             :class="keputusan == '1' ? 'bg-white text-emerald-700 shadow-sm' : 'bg-emerald-200 text-emerald-800'">
+                                            ✓
+                                        </div>
+                                        <span :class="keputusan == '1' ? 'text-white font-black' : 'text-emerald-950 font-bold'">
+                                            ACC & Lanjut
+                                        </span>
                                     </label>
-                                    <label class="flex items-center space-x-2">
-                                        <input type="radio" name="id_status_pencairan" value="2" x-model="keputusan" required class="text-orange-600">
-                                        <span class="font-semibold text-orange-700">Revisi</span>
+
+                                    <label class="cursor-pointer rounded-xl border-2 p-3.5 transition flex items-center gap-2.5 shadow-sm"
+                                        :class="keputusan == '2' ?
+                                            'border-amber-600 bg-amber-500 text-white ring-2 ring-amber-300 shadow-md font-bold' :
+                                            'border-amber-400 bg-amber-50/80 text-amber-950 hover:bg-amber-100'">
+                                        <input type="radio" name="id_status_pencairan" value="2" x-model="keputusan" required class="sr-only">
+                                        <div class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full font-bold text-xs"
+                                             :class="keputusan == '2' ? 'bg-white text-amber-700 shadow-sm' : 'bg-amber-200 text-amber-800'">
+                                            !
+                                        </div>
+                                        <span :class="keputusan == '2' ? 'text-white font-black' : 'text-amber-950 font-bold'">
+                                            Revisi
+                                        </span>
                                     </label>
-                                    <label class="flex items-center space-x-2">
-                                        <input type="radio" name="id_status_pencairan" value="3" x-model="keputusan" required class="text-red-600">
-                                        <span class="font-semibold text-red-700">Tolak</span>
+
+                                    <label class="cursor-pointer rounded-xl border-2 p-3.5 transition flex items-center gap-2.5 shadow-sm"
+                                        :class="keputusan == '3' ?
+                                            'border-rose-700 bg-rose-600 text-white ring-2 ring-rose-300 shadow-md font-bold' :
+                                            'border-rose-400 bg-rose-50/80 text-rose-950 hover:bg-rose-100'">
+                                        <input type="radio" name="id_status_pencairan" value="3" x-model="keputusan" required class="sr-only">
+                                        <div class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full font-bold text-xs"
+                                             :class="keputusan == '3' ? 'bg-white text-rose-700 shadow-sm' : 'bg-rose-200 text-rose-800'">
+                                            ✕
+                                        </div>
+                                        <span :class="keputusan == '3' ? 'text-white font-black' : 'text-rose-950 font-bold'">
+                                            Tolak
+                                        </span>
                                     </label>
                                 </div>
                             </div>
@@ -194,12 +223,20 @@
                                 <textarea name="catatan" rows="3" class="w-full border-gray-300 rounded-md shadow-sm mt-1" :required="keputusan == '2' || keputusan == '3'"></textarea>
                             </div>
 
-                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mt-4 transition">
+                            <button type="submit" 
+                                    class="w-full text-white font-bold py-2.5 px-4 rounded-lg mt-4 transition shadow"
+                                    :class="{
+                                        'bg-emerald-600 hover:bg-emerald-700': keputusan === '1',
+                                        'bg-amber-500 hover:bg-amber-600': keputusan === '2',
+                                        'bg-rose-600 hover:bg-rose-700': keputusan === '3',
+                                        'bg-blue-600 hover:bg-blue-700': keputusan === ''
+                                    }">
                                 <span x-show="keputusan == '' || keputusan == '1'">
-                                    <span x-show="metode !== 'UP_TUP'">Ajukan Proses</span>
-                                    <span x-show="metode === 'UP_TUP'" style="display: none;">Konfirmasi Bayar & Selesai</span>
+                                    <span x-show="metode !== 'UP_TUP'">✓ Ajukan Proses (ACC & Lanjut)</span>
+                                    <span x-show="metode === 'UP_TUP'" style="display: none;">✓ Konfirmasi Bayar & Selesai (ACC UP/TUP)</span>
                                 </span>
-                                <span x-show="keputusan == '2' || keputusan == '3'" style="display: none;">Simpan Keputusan</span>
+                                <span x-show="keputusan == '2'" style="display: none;">! Simpan Keputusan (Revisi ke Pengaju)</span>
+                                <span x-show="keputusan == '3'" style="display: none;">✕ Simpan Keputusan (Tolak Pengajuan)</span>
                             </button>
                         </div>
                     </form>
@@ -325,21 +362,25 @@
                                     </div>
 
                                     <div class="mb-4">
-                                        <label for="tgl_transfer" class="block text-sm font-medium text-gray-700">Tanggal Pembayaran</label>
+                                        <label for="tgl_transfer" class="block text-sm font-medium text-gray-700">
+                                            {{ $pengajuan->metode_pembayaran === 'LS_BENDAHARA' ? 'Tanggal Pembayaran ke Penerima' : 'Tanggal Pembayaran' }}
+                                        </label>
                                         <input type="date" id="tgl_transfer" name="tgl_transfer" value="{{ old('tgl_transfer') }}" required
                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                                         @error('tgl_transfer')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                                     </div>
 
-                                    <!-- Satu nomor kwitansi untuk seluruh pembayaran ini -->
-                                    <div class="mb-4" x-show="caraBayar === 'TUNAI'" style="display: none;">
-                                        <label class="block text-sm font-medium text-gray-700">Nomor Kwitansi</label>
-                                        <input type="text" name="no_kwitansi" value="{{ old('no_kwitansi') }}"
-                                               placeholder="Berlaku untuk seluruh pembayaran pengajuan ini"
-                                               :required="caraBayar === 'TUNAI'"
-                                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                                        @error('no_kwitansi')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                                    </div>
+                                    @if($pengajuan->metode_pembayaran !== 'LS_BENDAHARA')
+                                        <!-- Satu nomor kwitansi untuk seluruh pembayaran ini (hanya selain LS Bendahara) -->
+                                        <div class="mb-4" x-show="caraBayar === 'TUNAI'" style="display: none;">
+                                            <label class="block text-sm font-medium text-gray-700">Nomor Kwitansi</label>
+                                            <input type="text" name="no_kwitansi" value="{{ old('no_kwitansi') }}"
+                                                   placeholder="Berlaku untuk seluruh pembayaran pengajuan ini"
+                                                   :required="caraBayar === 'TUNAI'"
+                                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                            @error('no_kwitansi')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                                        </div>
+                                    @endif
 
                                     <!-- PENUH: satu penerima -->
                                     <template x-if="jenisPencairan === 'PENUH'">
@@ -371,8 +412,8 @@
                                 <textarea name="catatan" rows="3" class="w-full border-gray-300 rounded-md shadow-sm mt-1"></textarea>
                             </div>
 
-                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded mt-4">
-                                Simpan Pembayaran
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow mt-4 transition">
+                                ✓ Simpan Pembayaran
                             </button>
                         </div>
                     </form>
@@ -449,28 +490,32 @@
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Tanggal Pembayaran</label>
+                                <label class="block text-sm font-medium text-gray-700">
+                                    {{ $pengajuan->metode_pembayaran === 'LS_BENDAHARA' ? 'Tanggal Pembayaran ke Penerima' : 'Tanggal Pembayaran' }}
+                                </label>
                                 <input type="date" name="tgl_transfer" value="{{ old('tgl_transfer') }}" required
                                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                             </div>
 
-                            <!-- Satu nomor kwitansi berlaku untuk seluruh pengajuan ini -->
-                            @if($pengajuan->no_kwitansi)
-                                <div x-show="caraBayar === 'TUNAI'" style="display: none;">
-                                    <label class="block text-sm font-medium text-gray-700">Nomor Kwitansi</label>
-                                    <div class="mt-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
-                                        <span class="font-semibold">{{ $pengajuan->no_kwitansi }}</span>
-                                        <span class="text-xs text-gray-600">— mengikuti pembayaran sebelumnya</span>
+                            @if($pengajuan->metode_pembayaran !== 'LS_BENDAHARA')
+                                <!-- Satu nomor kwitansi berlaku untuk seluruh pengajuan ini -->
+                                @if($pengajuan->no_kwitansi)
+                                    <div x-show="caraBayar === 'TUNAI'" style="display: none;">
+                                        <label class="block text-sm font-medium text-gray-700">Nomor Kwitansi</label>
+                                        <div class="mt-1 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
+                                            <span class="font-semibold">{{ $pengajuan->no_kwitansi }}</span>
+                                            <span class="text-xs text-gray-600">— mengikuti pembayaran sebelumnya</span>
+                                        </div>
                                     </div>
-                                </div>
-                            @else
-                                <div x-show="caraBayar === 'TUNAI'" style="display: none;">
-                                    <label class="block text-sm font-medium text-gray-700">Nomor Kwitansi</label>
-                                    <input type="text" name="no_kwitansi" value="{{ old('no_kwitansi') }}"
-                                           placeholder="Berlaku untuk seluruh pembayaran pengajuan ini"
-                                           :required="caraBayar === 'TUNAI'"
-                                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                                </div>
+                                @else
+                                    <div x-show="caraBayar === 'TUNAI'" style="display: none;">
+                                        <label class="block text-sm font-medium text-gray-700">Nomor Kwitansi</label>
+                                        <input type="text" name="no_kwitansi" value="{{ old('no_kwitansi') }}"
+                                               placeholder="Berlaku untuk seluruh pembayaran pengajuan ini"
+                                               :required="caraBayar === 'TUNAI'"
+                                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    </div>
+                                @endif
                             @endif
 
                             <!-- PENUH: sisa dilunasi ke satu penerima -->
@@ -498,8 +543,8 @@
                                 <textarea name="catatan" rows="3" class="w-full border-gray-300 rounded-md shadow-sm mt-1">{{ old('catatan') }}</textarea>
                             </div>
 
-                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded mt-4">
-                                Catat Pembayaran
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow mt-4 transition">
+                                ✓ Catat Pembayaran
                             </button>
                         </div>
                     </form>

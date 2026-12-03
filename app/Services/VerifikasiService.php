@@ -54,23 +54,10 @@ class VerifikasiService
 
                 'ACC' => match ($tahapVerifikator) {
                     1 => 'VERIFIKASI_2',
-                    2 => 'VERIFIKASI_3',
-
-                    /*
-                     * PERUBAHAN ISSUE BARU:
-                     *
-                     * Dulu:
-                     * Verifikator 3 ACC → PROSES_PPK
-                     *
-                     * Sekarang:
-                     * Verifikator 3 ACC → MENUNGGU_PENCAIRAN
-                     *
-                     * Bendahara menjadi pintu masuk proses pencairan.
-                     */
-                    3 => 'MENUNGGU_PENCAIRAN',
+                    2 => 'VERIFIKASI_PPK',
 
                     default => throw new \InvalidArgumentException(
-                        'Tahap verifikator tidak valid.'
+                        'Tahap verifikator tidak valid. Hanya tahap 1 dan 2 yang berlaku.'
                     ),
                 },
 
@@ -139,14 +126,13 @@ class VerifikasiService
                 )
             );
         } elseif ($kodeKeputusan === 'ACC') {
-            if ($tahapVerifikator < 3) {
-                $tahapBerikutnya = $tahapVerifikator + 1;
+            if ($tahapVerifikator === 1) {
                 FonnteService::notifyRole(
                     'verifikator',
                     FonnteService::formatDetail(
                         $pengajuan,
-                        'MENUNGGU VERIFIKASI TAHAP ' . $tahapBerikutnya,
-                        "Disetujui Verifikator Tahap {$tahapVerifikator} ({$namaVerifikator}). Menunggu verifikasi Tahap {$tahapBerikutnya}."
+                        'MENUNGGU VERIFIKASI TAHAP 2',
+                        "Disetujui Verifikator Tahap 1 ({$namaVerifikator}). Menunggu verifikasi Tahap 2."
                     )
                 );
 
@@ -156,17 +142,17 @@ class VerifikasiService
                     FonnteService::formatDetail(
                         $pengajuan,
                         'PENGAJUAN ANDA MAJU',
-                        "Disetujui Verifikator Tahap {$tahapVerifikator}. Kini menunggu verifikasi Tahap {$tahapBerikutnya}."
+                        "Disetujui Verifikator Tahap 1. Kini menunggu verifikasi Tahap 2."
                     )
                 );
             } else {
-                // Tahap 3 ACC → masuk ke Bendahara
+                // Tahap 2 ACC → masuk ke PPK untuk verifikasi ketersediaan dana
                 FonnteService::notifyRole(
-                    'bendahara',
+                    'ppk',
                     FonnteService::formatDetail(
                         $pengajuan,
-                        'PENGAJUAN SIAP DICAIRKAN',
-                        "Lolos seluruh verifikasi (Tahap 1-3). Menunggu tindak lanjut pencairan Anda."
+                        'VERIFIKASI KETERSEDIAAN DANA (PPK)',
+                        "Lolos verifikasi Tahap 1 & 2. Menunggu konfirmasi ketersediaan dana Anda sebagai PPK."
                     )
                 );
 
@@ -174,8 +160,8 @@ class VerifikasiService
                     $pengajuan,
                     FonnteService::formatDetail(
                         $pengajuan,
-                        'VERIFIKASI SELESAI',
-                        "Lolos seluruh tahap verifikasi. Menunggu tindak lanjut Bendahara."
+                        'VERIFIKASI TAHAP 2 SELESAI',
+                        "Lolos verifikasi administrasi Tahap 2. Kini diteruskan ke PPK untuk pengecekan ketersediaan dana."
                     )
                 );
             }

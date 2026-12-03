@@ -57,6 +57,18 @@
         $displayLabel = $label ?? 'Ditolak';
 
         $classes = 'border-status-rejected/30 ' . 'bg-status-rejected/10 ' . 'text-status-rejected';
+    } elseif (in_array($kodeStatus, ['DANA_TERTUNDA', 'TERTUNDA'], true)) {
+        $displayLabel = $label ?? ($namaStatus ?? 'Dana Tertunda');
+
+        $classes = 'border-amber-400 bg-amber-50 text-amber-800';
+    } elseif ($kodeStatus === 'VERIFIKASI_PPK') {
+        $displayLabel = $label ?? ($namaStatus ?? 'Verifikasi PPK');
+
+        $classes = 'border-purple-300 bg-purple-50 text-purple-700';
+    } elseif ($kodeStatus === 'PROSES_KPPN') {
+        $displayLabel = $label ?? ($namaStatus ?? 'Proses KPPN');
+
+        $classes = 'border-blue-300 bg-blue-50 text-blue-700';
     } else {
         $displayLabel = $label ?? ($namaStatus ?? ucwords(strtolower(str_replace('_', ' ', $kodeStatus))));
 

@@ -39,8 +39,8 @@
     "nama_lengkap": "Lanna Sari Siregar",
     "email": "lannasari-pppk@bps.go.id",
     "password": "$2y$12$wBN0gWbFDlmjDQJYZz81Su.5QrwbokSVUQy2U0bXtLsBM79eMnGIK",
-    "role": "verifikator",
-    "urutan_verifikator": 3,
+    "role": "pegawai",
+    "urutan_verifikator": null,
     "status_aktif": true,
     "jabatan_asal": "Pranata SDM Aparatur Terampil"
   },

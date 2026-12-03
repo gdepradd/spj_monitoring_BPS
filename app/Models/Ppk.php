@@ -15,6 +15,7 @@ class Ppk extends Model
     protected $fillable = [
         'id_pengajuan',
         'id_user',
+        'tahap',
         'tanggal_proses',
         'id_status',
         'no_spm',

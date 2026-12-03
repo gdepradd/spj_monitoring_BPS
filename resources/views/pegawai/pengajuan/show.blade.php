@@ -17,9 +17,9 @@
             ->sortByDesc('id_verifikasi')
             ->first();
 
-        $verifikasi3 = $pengajuan->verifikasi
-            ->where('tahap', 3)
-            ->sortByDesc('id_verifikasi')
+        $ppkDana = $pengajuan->ppk
+            ->where('tahap', 'VERIFIKASI_DANA')
+            ->sortByDesc('id_ppk')
             ->first();
 
 
@@ -126,7 +126,8 @@
                                     'DIAJUKAN',
                                     'VERIFIKASI_1',
                                     'VERIFIKASI_2',
-                                    'VERIFIKASI_3',
+                                    'VERIFIKASI_PPK',
+                                    'DANA_TERTUNDA',
                                     'MENUNGGU_PENCAIRAN',
                                     'PROSES_PPK',
                                     'PROSES_PPSPM',
@@ -195,7 +196,7 @@
 
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-medium uppercase text-ui-muted">
-                            Nama Penerima
+                            Penerima Pembayaran
                         </dt>
                         <dd class="mt-1 font-semibold">
                             {{ $pengajuan->nama_penerima ?? '-' }}
@@ -466,27 +467,30 @@
 
 
                     {{-- ================================================= --}}
-                    {{-- VERIFIKATOR 3 --}}
+                    {{-- VERIFIKASI DANA OLEH PPK --}}
                     {{-- ================================================= --}}
                     <x-timeline-item
                         :label="
-                            'Verifikator 3' .
+                            'PPK — Verifikasi Ketersediaan Dana' .
                             (
-                                $verifikasi3?->verifikator
+                                $ppkDana?->user
                                     ? ' (' .
-                                      $verifikasi3->verifikator->nama_lengkap .
+                                      ($ppkDana->user->nama_lengkap ?? $ppkDana->user->name) .
                                       ')'
                                     : ''
                             )
                         "
-                        :status="$verifikasi3?->statusVerifikasi"
-                        :aktif="
-                            $pengajuan->isTahapAktif(
-                                'VERIFIKASI_3'
-                            )
+                        :status="
+                            $ppkDana
+                                ? ($ppkDana->statusPencairan?->nama_status ?? 'SELESAI')
+                                : null
                         "
-                        :waktu="$verifikasi3?->tanggal_verifikasi"
-                        :catatan="$verifikasi3?->catatan"
+                        :aktif="
+                            $pengajuan->isTahapAktif('VERIFIKASI_PPK') ||
+                            $pengajuan->isTahapAktif('DANA_TERTUNDA')
+                        "
+                        :waktu="$ppkDana?->tanggal_proses"
+                        :catatan="$ppkDana?->catatan"
                     />
 
 

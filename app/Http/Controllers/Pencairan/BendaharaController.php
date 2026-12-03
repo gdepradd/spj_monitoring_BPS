@@ -221,7 +221,14 @@ class BendaharaController extends Controller
         $rules['jenis_pencairan'] = 'required|in:PENUH,PARSIAL';
         // Cara bayar & kwitansi berlaku untuk seluruh penerima pada satu pembayaran.
         $rules['cara_bayar'] = 'required|in:TRANSFER,TUNAI';
-        $rules['no_kwitansi'] = 'required_if:cara_bayar,TUNAI|nullable|string|max:100';
+        
+        // Khusus metode LS Bendahara, tidak perlu kuitansi
+        if ($pengajuan->metode_pembayaran === 'LS_BENDAHARA') {
+            $rules['no_kwitansi'] = 'nullable|string|max:100';
+        } else {
+            $rules['no_kwitansi'] = 'required_if:cara_bayar,TUNAI|nullable|string|max:100';
+        }
+
         // Nama penerima tunggal hanya dipakai pada pencairan penuh.
         $rules['nama_penerima'] = 'exclude_unless:jenis_pencairan,PENUH|required|string|max:150';
         $rules += $this->aturanPenerima((float) $pengajuan->total_nominal);
@@ -281,7 +288,7 @@ class BendaharaController extends Controller
             'tgl_transfer' => 'required|date',
             // Cara bayar & kwitansi berlaku untuk seluruh penerima pada satu pembayaran.
             'cara_bayar' => 'required|in:TRANSFER,TUNAI',
-            'no_kwitansi' => $kwitansiPengajuan
+            'no_kwitansi' => ($pengajuan->metode_pembayaran === 'LS_BENDAHARA' || $kwitansiPengajuan)
                 ? 'nullable|string|max:100'
                 : 'required_if:cara_bayar,TUNAI|nullable|string|max:100',
             // Nama penerima tunggal hanya dipakai pada pencairan penuh.

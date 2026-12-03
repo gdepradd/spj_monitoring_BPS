@@ -183,16 +183,15 @@ class PencairanService
         return $pengajuan;
     }
 
-    public function ppkTerbitkanSpm(Pengajuan $pengajuan, array $data)
+    public function ppkSetujuiSpp(Pengajuan $pengajuan, array $data)
     {
         $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
             Ppk::create([
                 'id_pengajuan' => $pengajuan->id_pengajuan,
                 'id_user' => auth()->id(),
+                'tahap' => 'PERSETUJUAN_SPP',
                 'tanggal_proses' => now(),
                 'id_status' => StatusPencairan::ACC,
-                'no_spm' => $data['no_spm'] ?? null,
-                'tgl_spm' => $data['tgl_spm'] ?? null,
                 'catatan' => $data['catatan'] ?? null,
             ]);
 
@@ -202,14 +201,15 @@ class PencairanService
             return $pengajuan;
         });
 
+        $namaPpk = auth()->user()->nama_lengkap ?? auth()->user()->name ?? 'PPK';
+
         FonnteService::notifyRole(
             ['ppspm', 'bendahara'],
             FonnteService::formatDetail(
                 $pengajuan,
-                'PERSETUJUAN PPK',
-                "Disetujui PPK. Menunggu penerbitan SPM oleh PPSPM.",
-                null,
-                array_filter(['No. SPM' => $data['no_spm'] ?? null, 'Tgl. SPM' => $data['tgl_spm'] ?? null])
+                'PERSETUJUAN SPP OLEH PPK',
+                "Dokumen SPP telah disetujui oleh PPK ({$namaPpk}). Menunggu proses verifikasi dan penerbitan SPM oleh PPSPM.",
+                $data['catatan'] ?? null
             )
         );
 
@@ -218,59 +218,189 @@ class PencairanService
             FonnteService::formatDetail(
                 $pengajuan,
                 'PENGAJUAN ANDA MAJU',
-                "Disetujui PPK. Kini menunggu proses PPSPM.",
-                null,
-                array_filter(['No. SPM' => $data['no_spm'] ?? null])
+                "SPP telah disetujui oleh PPK ({$namaPpk}). Kini menunggu keputusan dari PPSPM.",
+                $data['catatan'] ?? null
             )
         );
 
         return $pengajuan;
     }
 
-    public function ppspmAjukanKemenkeu(Pengajuan $pengajuan, array $data)
+    public function ppkTerbitkanSpm(Pengajuan $pengajuan, array $data)
     {
-        $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
-            Ppspm::create([
-                'id_pengajuan' => $pengajuan->id_pengajuan,
-                'id_user' => auth()->id(),
-                'tanggal_proses' => now(),
-                'id_status' => StatusPencairan::ACC,
-                'tgl_ajukan_kemenkeu' => $data['tgl_ajukan_kemenkeu'] ?? null,
-                'catatan' => $data['catatan'] ?? null,
-                // PPSPM menerbitkan SPM saja; SP2D dicatat Bendahara saat konfirmasi.
-                'no_spm' => $data['no_spm'] ?? null,
-                'tgl_spm' => $data['tgl_spm'] ?? null,
-            ]);
+        return $this->ppkSetujuiSpp($pengajuan, $data);
+    }
 
-            $statusKonfirmasi = StatusPengajuan::where('kode_status', 'PROSES_KONFIRMASI_BENDAHARA')->firstOrFail();
-            $pengajuan->update(['id_status' => $statusKonfirmasi->id_status]);
+    public function ppspmKeputusan(Pengajuan $pengajuan, array $data)
+    {
+        $keputusan = $data['keputusan'] ?? 'ACC';
+        $namaPpspm = auth()->user()->nama_lengkap ?? auth()->user()->name ?? 'PPSPM';
 
-            return $pengajuan;
-        });
+        if ($keputusan === 'ACC') {
+            $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
+                Ppspm::create([
+                    'id_pengajuan' => $pengajuan->id_pengajuan,
+                    'id_user' => auth()->id(),
+                    'tanggal_proses' => now(),
+                    'id_status' => StatusPencairan::ACC,
+                    'tgl_ajukan_kemenkeu' => now(),
+                    'catatan' => $data['catatan'] ?? null,
+                    'no_spm' => $data['no_spm'] ?? null,
+                    'tgl_spm' => $data['tgl_spm'] ?? null,
+                ]);
 
-        FonnteService::notifyRole(
-            'bendahara',
-            FonnteService::formatDetail(
+                $statusKppn = StatusPengajuan::where('kode_status', 'PROSES_KPPN')->firstOrFail();
+                $pengajuan->update(['id_status' => $statusKppn->id_status]);
+
+                return $pengajuan;
+            });
+
+            FonnteService::notifyPengaju(
                 $pengajuan,
-                'PROSES PPSPM SELESAI',
-                "SPM telah diajukan ke Kemenkeu oleh PPSPM. Menunggu konfirmasi SP2D/pencairan Bendahara.",
-                null,
-                array_filter(['No. SPM' => $data['no_spm'] ?? null, 'Tgl. SPM' => $data['tgl_spm'] ?? null])
-            )
-        );
+                FonnteService::formatDetail(
+                    $pengajuan,
+                    'SPM DITERBITKAN (PROSES KPPN)',
+                    "SPM telah disetujui dan diterbitkan oleh PPSPM ({$namaPpspm}), serta diajukan ke KPPN.",
+                    $data['catatan'] ?? null,
+                    array_filter(['No. SPM' => $data['no_spm'] ?? null, 'Tgl. SPM' => $data['tgl_spm'] ?? null])
+                )
+            );
 
-        FonnteService::notifyPengaju(
-            $pengajuan,
-            FonnteService::formatDetail(
+            FonnteService::notifyRole(
+                'bendahara',
+                FonnteService::formatDetail(
+                    $pengajuan,
+                    'SPM DIAJUKAN KE KPPN',
+                    "SPM telah diterbitkan oleh PPSPM ({$namaPpspm}) dan diajukan ke KPPN. Menunggu proses KPPN.",
+                    $data['catatan'] ?? null,
+                    array_filter(['No. SPM' => $data['no_spm'] ?? null, 'Tgl. SPM' => $data['tgl_spm'] ?? null])
+                )
+            );
+        } else {
+            $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
+                Ppspm::create([
+                    'id_pengajuan' => $pengajuan->id_pengajuan,
+                    'id_user' => auth()->id(),
+                    'tanggal_proses' => now(),
+                    'id_status' => StatusPencairan::REVISI,
+                    'catatan' => $data['catatan'] ?? null,
+                ]);
+
+                $statusRevisi = StatusPengajuan::where('kode_status', 'REVISI')->firstOrFail();
+                $pengajuan->update(['id_status' => $statusRevisi->id_status]);
+
+                return $pengajuan;
+            });
+
+            FonnteService::notifyPengaju(
                 $pengajuan,
-                'PENGAJUAN ANDA MAJU',
-                "Telah diajukan ke Kemenkeu oleh PPSPM. Menunggu konfirmasi pencairan dari Bendahara.",
-                null,
-                array_filter(['No. SPM' => $data['no_spm'] ?? null])
-            )
-        );
+                FonnteService::formatDetail(
+                    $pengajuan,
+                    'PENGAJUAN DIMINTA REVISI (PPSPM)',
+                    "Pengajuan diminta revisi oleh PPSPM ({$namaPpspm}). Setelah diperbaiki, pengajuan akan diperiksa kembali oleh PPK.",
+                    $data['catatan'] ?? '-'
+                )
+            );
+        }
 
         return $pengajuan;
+    }
+
+    public function ppspmKppnKeputusan(Pengajuan $pengajuan, array $data)
+    {
+        $keputusan = $data['keputusan'] ?? 'ACC_KPPN';
+        $namaPpspm = auth()->user()->nama_lengkap ?? auth()->user()->name ?? 'PPSPM';
+
+        if ($keputusan === 'ACC_KPPN') {
+            $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
+                $ppspm = $pengajuan->ppspm()->where('id_status', StatusPencairan::ACC)->latest('id_ppspm')->first();
+                $noSp2d = $data['no_sp2d'] ?? null;
+                $tglSp2d = $data['tgl_sp2d'] ?? now()->toDateString();
+
+                if ($ppspm) {
+                    $ppspm->update([
+                        'no_sp2d' => $noSp2d ?: $ppspm->no_sp2d,
+                        'tgl_sp2d' => $tglSp2d ?: $ppspm->tgl_sp2d,
+                    ]);
+                }
+
+                // Untuk pengajuan non-UP/TUP (LS), jika belum lunas tercatat di pembayaran, catat konfirmasi pencairan
+                if ($pengajuan->metode_pembayaran !== 'UP_TUP' && $pengajuan->sisa_pembayaran > 0) {
+                    $bendaharaUser = \App\Models\User::whereHas('role', fn ($q) => $q->where('nama_role', 'bendahara'))->first();
+                    $this->catatPembayaran($pengajuan, [
+                        'jenis_pencairan' => 'PENUH',
+                        'nominal' => $pengajuan->sisa_pembayaran,
+                        'tgl_transfer' => $tglSp2d,
+                        'catatan' => $data['catatan'] ?? 'Pencairan selesai via KPPN (SP2D diterbitkan)',
+                    ], 'KONFIRMASI', [
+                        'no_spm' => $ppspm?->no_spm,
+                        'no_sp2d' => $noSp2d,
+                        'tgl_sp2d' => $tglSp2d,
+                        'id_user' => $bendaharaUser?->id_user ?? auth()->id(),
+                    ]);
+                }
+
+                $statusSelesai = StatusPengajuan::where('kode_status', 'SELESAI')->firstOrFail();
+                $pengajuan->update(['id_status' => $statusSelesai->id_status]);
+
+                return $pengajuan;
+            });
+
+            FonnteService::notifyPengaju(
+                $pengajuan,
+                FonnteService::formatDetail(
+                    $pengajuan,
+                    'PENGAJUAN SELESAI (ACC KPPN)',
+                    "Pengajuan telah disetujui oleh KPPN dan dinyatakan SELESAI. Dana telah dicairkan.",
+                    $data['catatan'] ?? null,
+                    array_filter(['No. SP2D' => $data['no_sp2d'] ?? null, 'Tgl. SP2D' => $data['tgl_sp2d'] ?? null])
+                )
+            );
+
+            FonnteService::notifyRole(
+                'bendahara',
+                FonnteService::formatDetail(
+                    $pengajuan,
+                    'PENGAJUAN SELESAI DI KPPN',
+                    "KPPN telah menyetujui pengajuan (SP2D terbit). Status pengajuan SELESAI.",
+                    $data['catatan'] ?? null,
+                    array_filter(['No. SP2D' => $data['no_sp2d'] ?? null, 'Tgl. SP2D' => $data['tgl_sp2d'] ?? null])
+                )
+            );
+        } else {
+            // REVISI OLEH KPPN
+            $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
+                Ppspm::create([
+                    'id_pengajuan' => $pengajuan->id_pengajuan,
+                    'id_user' => auth()->id(),
+                    'tanggal_proses' => now(),
+                    'id_status' => StatusPencairan::REVISI,
+                    'catatan' => 'Catatan Revisi KPPN: ' . ($data['catatan'] ?? '-'),
+                ]);
+
+                $statusRevisi = StatusPengajuan::where('kode_status', 'REVISI')->firstOrFail();
+                $pengajuan->update(['id_status' => $statusRevisi->id_status]);
+
+                return $pengajuan;
+            });
+
+            FonnteService::notifyPengaju(
+                $pengajuan,
+                FonnteService::formatDetail(
+                    $pengajuan,
+                    'PENGAJUAN DIREVISI OLEH KPPN',
+                    "KPPN mengembalikan berkas pengajuan untuk direvisi. Setelah Anda memperbaiki pengajuan, berkas akan diperiksa kembali oleh PPK.",
+                    $data['catatan'] ?? '-'
+                )
+            );
+        }
+
+        return $pengajuan;
+    }
+
+    public function ppspmAjukanKemenkeu(Pengajuan $pengajuan, array $data)
+    {
+        return $this->ppspmKeputusan($pengajuan, array_merge($data, ['keputusan' => 'ACC']));
     }
 
     public function bendaharaKonfirmasi(Pengajuan $pengajuan, array $data)

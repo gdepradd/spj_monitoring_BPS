@@ -33,14 +33,21 @@ return new class extends Migration
             ->pluck('id_divisi', 'id_user');
 
         Schema::table('users', function (Blueprint $table) {
-            $table->dropForeign(['id_divisi']);
+            if (DB::getDriverName() !== 'sqlite') {
+                $table->dropForeign(['id_divisi']);
+            }
             $table->dropColumn('id_divisi');
         });
 
         Schema::rename('divisi', 'tim');
 
-        DB::statement('ALTER TABLE tim CHANGE id_divisi id_tim BIGINT UNSIGNED NOT NULL AUTO_INCREMENT');
-        DB::statement('ALTER TABLE tim CHANGE nama_divisi nama_tim VARCHAR(100) NOT NULL');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('ALTER TABLE tim RENAME COLUMN id_divisi TO id_tim');
+            DB::statement('ALTER TABLE tim RENAME COLUMN nama_divisi TO nama_tim');
+        } else {
+            DB::statement('ALTER TABLE tim CHANGE id_divisi id_tim BIGINT UNSIGNED NOT NULL AUTO_INCREMENT');
+            DB::statement('ALTER TABLE tim CHANGE nama_divisi nama_tim VARCHAR(100) NOT NULL');
+        }
 
         Schema::create('tim_user', function (Blueprint $table) {
             $table->unsignedBigInteger('id_tim');
@@ -97,7 +104,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('pengajuan', function (Blueprint $table) {
-            $table->dropForeign(['id_tim']);
+            if (DB::getDriverName() !== 'sqlite') {
+                $table->dropForeign(['id_tim']);
+            }
             $table->dropColumn('id_tim');
         });
 
@@ -112,8 +121,13 @@ return new class extends Migration
 
         Schema::dropIfExists('tim_user');
 
-        DB::statement('ALTER TABLE tim CHANGE nama_tim nama_divisi VARCHAR(100) NOT NULL');
-        DB::statement('ALTER TABLE tim CHANGE id_tim id_divisi BIGINT UNSIGNED NOT NULL AUTO_INCREMENT');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('ALTER TABLE tim RENAME COLUMN nama_tim TO nama_divisi');
+            DB::statement('ALTER TABLE tim RENAME COLUMN id_tim TO id_divisi');
+        } else {
+            DB::statement('ALTER TABLE tim CHANGE nama_tim nama_divisi VARCHAR(100) NOT NULL');
+            DB::statement('ALTER TABLE tim CHANGE id_tim id_divisi BIGINT UNSIGNED NOT NULL AUTO_INCREMENT');
+        }
 
         Schema::rename('tim', 'divisi');
 

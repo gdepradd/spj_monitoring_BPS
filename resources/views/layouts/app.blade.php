@@ -1,4 +1,4 @@
-@props(['title' => 'Sistem Monitoring Pencairan'])
+@props(['title' => 'Sistem Monitoring Pencairan Anggaran Terintegrasi'])
 
 @php
     $user = auth()->user();
@@ -32,7 +32,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/webp" href="{{ asset('aset/bps-icon.webp') }}">
-    <title>{{ $title }} - Sistem Monitoring Pencairan</title>
+    <title>{{ $title }} - Sistem Monitoring Pencairan Anggaran Terintegrasi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-ui-page text-ui-text antialiased">
@@ -46,7 +46,7 @@
                 <x-application-logo class="h-7 w-auto" />
             </div>
             <p class="text-lg font-bold leading-tight">SiMoncer</p>
-            <p class="mt-1 text-xs leading-snug text-ui-card/70">Sistem Monitoring Pencairan</p>
+            <p class="mt-1 text-xs leading-snug text-ui-card/70">Sistem Monitoring Pencairan Anggaran Terintegrasi</p>
         </div>
 
         {{-- Identitas akun: nama dan peran disatukan di satu tempat, tidak lagi
@@ -75,6 +75,7 @@
                 <a href="{{ route('admin.users.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Manajemen User</a>
                 <a href="{{ route('admin.tim.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Manajemen Tim</a>
             @elseif(in_array($role, ['verifikator', 'verifikator_1', 'verifikator_2', 'verifikator_3']))
+                <a href="{{ route('verifikator.dashboard') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Dashboard</a>
                 <a href="{{ route('verifikator.pengajuan.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Daftar Pengajuan</a>
                 <a href="{{ route('verifikator.riwayat') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Riwayat</a>
             @elseif($role === 'bendahara')
@@ -88,18 +89,15 @@
             @elseif($role === 'ppspm')
                 <a href="{{ route('ppspm.dashboard') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Dashboard</a>
                 <a href="{{ route('ppspm.pengajuan.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Daftar Pengajuan</a>
+                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'kppn']) }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Pantau KPPN</a>
                 <a href="{{ route('ppspm.riwayat') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Riwayat</a>
             @endif
 
-            {{-- Pengajuan pribadi: role pemeriksa pun dapat mengajukan SPJ sendiri.
-                 Diletakkan di luar percabangan peran karena menu tugas pemeriksaan
-                 di atas tetap utuh — ini tambahan, bukan pengganti.
-                 Pegawai tidak disertakan (menunya sudah ada di blok perannya) dan
-                 admin tidak disertakan (hanya memantau). --}}
+            {{-- Pengajuan SPJ: pengajuan selalu atas nama Tim Kerja --}}
             @if(in_array($role, ['verifikator', 'ppk', 'bendahara', 'ppspm']))
-                <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ui-card/60">Pengajuan Saya</p>
-                <a href="{{ route('pengajuan.create') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Buat Pengajuan</a>
-                <a href="{{ route('pengajuan.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Daftar Pengajuan Saya</a>
+                <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ui-card/60">Pengajuan Tim</p>
+                <a href="{{ route('pengajuan.create') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Buat Pengajuan SPJ</a>
+                <a href="{{ route('pengajuan.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Daftar Pengajuan Tim</a>
             @endif
 
             {{-- Menu akun: tersedia untuk semua role, di luar percabangan peran --}}

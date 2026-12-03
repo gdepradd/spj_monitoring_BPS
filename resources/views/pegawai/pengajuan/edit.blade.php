@@ -51,8 +51,8 @@
             </div>
 
             <div>
-                <x-input-label for="nama_penerima" value="Nama Penerima" />
-                <x-text-input id="nama_penerima" name="nama_penerima" value="{{ old('nama_penerima', $pengajuan->nama_penerima) }}" required />
+                <x-input-label for="nama_penerima" value="Penerima Pembayaran (Opsional jika mengisi Daftar Penerima)" />
+                <x-text-input id="nama_penerima" name="nama_penerima" value="{{ old('nama_penerima', $pengajuan->nama_penerima) }}" placeholder="Kosongkan jika ada daftar penerima di bawah" />
                 @error('nama_penerima')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
             </div>
 

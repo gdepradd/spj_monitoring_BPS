@@ -19,7 +19,8 @@ class StatusPencairanSeeder extends Seeder
             StatusPencairan::REVISI => ['kode_status' => 'REVISI', 'nama_status' => 'Revisi', 'keterangan' => 'Dikembalikan untuk diperbaiki pengaju.'],
             StatusPencairan::DITOLAK => ['kode_status' => 'DITOLAK', 'nama_status' => 'Ditolak', 'keterangan' => 'Pengajuan ditolak pada tahap pencairan.'],
             StatusPencairan::SELESAI => ['kode_status' => 'SELESAI', 'nama_status' => 'Selesai', 'keterangan' => 'Tahap pencairan selesai.'],
-            5 => ['kode_status' => 'MENUNGGU', 'nama_status' => 'Menunggu', 'keterangan' => 'Menunggu proses pencairan.'],
+            StatusPencairan::MENUNGGU => ['kode_status' => 'MENUNGGU', 'nama_status' => 'Menunggu', 'keterangan' => 'Menunggu proses pencairan.'],
+            StatusPencairan::TERTUNDA => ['kode_status' => 'TERTUNDA', 'nama_status' => 'Tertunda', 'keterangan' => 'Pengajuan ditunda karena dana belum tersedia.'],
         ];
 
         foreach ($statuses as $id => $status) {

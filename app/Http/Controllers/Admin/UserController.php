@@ -126,7 +126,7 @@ class UserController extends Controller
                     return Role::find($request->input('id_role'))?->nama_role === 'verifikator';
                 }),
                 'integer',
-                'between:1,3',
+                'between:1,2',
             ],
         ]);
     }

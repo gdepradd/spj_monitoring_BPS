@@ -295,6 +295,7 @@ class Pengajuan extends Model
             1 => 'Selesai',
             2 => 'Revisi',
             3 => 'Ditolak',
+            6 => 'Pengajuan Tertunda',
             default => 'Selesai',
         };
     }
@@ -384,48 +385,128 @@ class Pengajuan extends Model
             ]),
         ]);
 
-        // 2. Proses Verifikasi (Tahap 1, 2, 3)
-        foreach ($this->verifikasi->sortBy('tahap') as $v) {
-            $namaStatus = $v->statusVerifikasi->nama_status ?? null;
+        // 2. Verifikasi Tahap 1 & 2
+        for ($tahap = 1; $tahap <= 2; $tahap++) {
+            $v = $this->verifikasi->where('tahap', $tahap)->sortByDesc('id_verifikasi')->first();
 
-            if ($namaStatus) {
-                $statusLower = strtolower($namaStatus);
-                if (str_contains($statusLower, 'setuju') || str_contains($statusLower, 'acc') || str_contains($statusLower, 'selesai')) {
-                    $statusLabel = 'Selesai';
-                } elseif (str_contains($statusLower, 'revisi')) {
-                    $statusLabel = 'Revisi';
-                } elseif (str_contains($statusLower, 'tolak')) {
-                    $statusLabel = 'Ditolak';
+            if ($v) {
+                $namaStatus = $v->statusVerifikasi->nama_status ?? null;
+
+                if ($namaStatus) {
+                    $statusLower = strtolower($namaStatus);
+                    if (str_contains($statusLower, 'setuju') || str_contains($statusLower, 'acc') || str_contains($statusLower, 'selesai')) {
+                        $statusLabel = 'Selesai';
+                    } elseif (str_contains($statusLower, 'revisi')) {
+                        $statusLabel = 'Revisi';
+                    } elseif (str_contains($statusLower, 'tolak')) {
+                        $statusLabel = 'Ditolak';
+                    } else {
+                        $statusLabel = 'Sedang Diproses';
+                    }
                 } else {
-                    $statusLabel = 'Sedang Diproses';
+                    $statusLabel = match ((int) ($v->id_status_verifikasi ?? 0)) {
+                        2       => 'Selesai',
+                        3       => 'Revisi',
+                        4       => 'Ditolak',
+                        default => 'Sedang Diproses',
+                    };
+                }
+
+                $timeline->push([
+                    'judul'   => 'Verifikasi Tahap ' . $tahap,
+                    'aktor'   => $v->verifikator->nama_lengkap ?? $v->verifikator->name ?? ('Verifikator ' . $tahap),
+                    'waktu'   => $v->tanggal_verifikasi ?? $v->created_at,
+                    'catatan' => $v->catatan,
+                    'status'  => $statusLabel,
+                    'dokumen' => array_filter([
+                        'Hasil Verifikasi' => $v->statusVerifikasi->nama_status ?? null,
+                    ]),
+                ]);
+
+                // Jika tahap ini tidak lolos (revisi / ditolak), hentikan timeline di sini
+                if ($statusLabel === 'Revisi' || $statusLabel === 'Ditolak' || in_array($this->status?->kode_status, ['REVISI', 'DITOLAK'], true)) {
+                    return $timeline;
                 }
             } else {
-                $statusLabel = match ((int) ($v->id_status_verifikasi ?? 0)) {
-                    2       => 'Selesai',
-                    3       => 'Revisi',
-                    4       => 'Ditolak',
-                    default => 'Sedang Diproses',
+                // Belum ada verifikasi untuk tahap ini
+                $kodeStatus = $this->status?->kode_status;
+                $isTahapIni = match ($tahap) {
+                    1 => in_array($kodeStatus, ['DIAJUKAN', 'VERIFIKASI_1'], true),
+                    2 => $kodeStatus === 'VERIFIKASI_2',
+                    default => false,
                 };
-            }
 
-            $timeline->push([
-                'judul'   => 'Verifikasi Tahap ' . $v->tahap,
-                'aktor'   => $v->verifikator->nama_lengkap ?? $v->verifikator->name ?? ('Verifikator ' . $v->tahap),
-                'waktu'   => $v->tanggal_verifikasi ?? $v->created_at,
-                'catatan' => $v->catatan,
-                'status'  => $statusLabel,
-                'dokumen' => array_filter([
-                    'Hasil Verifikasi' => $v->statusVerifikasi->nama_status ?? null,
-                ]),
-            ]);
+                if ($isTahapIni) {
+                    $timeline->push([
+                        'judul'   => 'Verifikasi Tahap ' . $tahap,
+                        'aktor'   => 'Verifikator ' . $tahap,
+                        'waktu'   => null,
+                        'catatan' => 'Menunggu verifikasi Tahap ' . $tahap . '.',
+                        'status'  => 'Sedang Diproses',
+                        'dokumen' => [],
+                    ]);
+                }
+
+                return $timeline;
+            }
         }
 
-        // Jika ditolak atau revisi di tahap verifikasi awal
-        if (in_array($this->status?->kode_status, ['DITOLAK', 'REVISI']) && $this->bendahara->isEmpty()) {
+        // 2b. Verifikasi Ketersediaan Dana oleh PPK
+        $logPpkVerifikasi = $this->ppk->where('tahap', 'VERIFIKASI_DANA')->sortByDesc('id_ppk')->first();
+
+        if ($logPpkVerifikasi) {
+            $statusLabel = match ((int) $logPpkVerifikasi->id_status) {
+                \App\Models\StatusPencairan::ACC => 'Selesai',
+                \App\Models\StatusPencairan::REVISI => 'Revisi',
+                \App\Models\StatusPencairan::DITOLAK => 'Ditolak',
+                \App\Models\StatusPencairan::TERTUNDA => 'Pengajuan Tertunda',
+                default => 'Sedang Diproses',
+            };
+
+            $timeline->push([
+                'judul'   => 'Verifikasi Ketersediaan Dana (PPK)',
+                'aktor'   => $this->namaAktor($logPpkVerifikasi, 'PPK'),
+                'waktu'   => $logPpkVerifikasi->tanggal_proses ?? $logPpkVerifikasi->created_at,
+                'catatan' => $logPpkVerifikasi->catatan,
+                'status'  => $statusLabel,
+                'dokumen' => array_filter([
+                    'Ketersediaan Dana' => (int) $logPpkVerifikasi->id_status === \App\Models\StatusPencairan::ACC
+                        ? 'Dana Tersedia (Disetujui)'
+                        : ((int) $logPpkVerifikasi->id_status === \App\Models\StatusPencairan::TERTUNDA ? 'Dana Belum Tersedia (Tertunda)' : 'Ditolak'),
+                ]),
+            ]);
+
+            if ($statusLabel !== 'Selesai') {
+                return $timeline;
+            }
+        } elseif ($this->status?->kode_status === 'VERIFIKASI_PPK') {
+            $timeline->push([
+                'judul'   => 'Verifikasi Ketersediaan Dana (PPK)',
+                'aktor'   => 'PPK',
+                'waktu'   => null,
+                'catatan' => 'Menunggu PPK memastikan ketersediaan dana.',
+                'status'  => 'Sedang Diproses',
+                'dokumen' => [],
+            ]);
+            return $timeline;
+        } elseif ($this->status?->kode_status === 'DANA_TERTUNDA') {
+            $timeline->push([
+                'judul'   => 'Verifikasi Ketersediaan Dana (PPK)',
+                'aktor'   => 'PPK',
+                'waktu'   => null,
+                'catatan' => 'Dana belum tersedia. Pengajuan ditunda oleh PPK.',
+                'status'  => 'Pengajuan Tertunda',
+                'dokumen' => [],
+            ]);
             return $timeline;
         }
 
-        // 3. Alur Pencairan (Bendahara, PPK, PPSPM)
+        // Jika belum masuk tahap pencairan (Bendahara), jangan tampilkan alur bendahara
+        if (! in_array($this->status?->kode_status, ['MENUNGGU_PENCAIRAN', 'PROSES_PPK', 'PROSES_PPSPM', 'PROSES_KPPN', 'PROSES_KONFIRMASI_BENDAHARA', 'PENCAIRAN_PARSIAL', 'SELESAI'], true)) {
+            return $timeline;
+        }
+
+        // 3. Alur Pencairan (Bendahara, PPK, PPSPM, KPPN)
         $bendaharaLogs = $this->bendahara;
 
         // Jika belum ada tindakan bendahara sama sekali
@@ -504,7 +585,7 @@ class Pengajuan extends Model
             ]),
         ]);
 
-        $logPpk = $this->ppk->sortByDesc('id_ppk')->first();
+        $logPpk = $this->ppk->where('tahap', '!=', 'VERIFIKASI_DANA')->sortByDesc('id_ppk')->first();
         $timeline->push([
             'judul'   => 'Persetujuan SPP oleh PPK',
             'aktor'   => $this->namaAktor($logPpk, 'PPK'),
@@ -513,48 +594,63 @@ class Pengajuan extends Model
             'status'  => $logPpk ? $this->labelStatusPencairan($logPpk->id_status) : ($logSpp ? 'Sedang Diproses' : 'Belum Dimulai'),
             'dokumen' => array_filter([
                 'No. SPP Disetujui' => $logSpp?->no_spp,
-                'No. SPM'           => $logPpk?->no_spm,
-                'Tgl. SPM'          => $logPpk?->tgl_spm,
+                'Tgl. SPP'          => $logSpp?->tgl_spp,
             ]),
         ]);
 
         $logPpspm = $this->ppspm->sortByDesc('id_ppspm')->first();
         $timeline->push([
-            'judul'   => 'Pengajuan ke Kemenkeu (PPSPM)',
+            'judul'   => 'Penerbitan SPM & Pengajuan ke KPPN (PPSPM)',
             'aktor'   => $this->namaAktor($logPpspm, 'PPSPM'),
             'waktu'   => $logPpspm ? ($logPpspm->tanggal_proses ?? $logPpspm->created_at) : null,
             'catatan' => $logPpspm?->catatan,
             'status'  => $logPpspm ? $this->labelStatusPencairan($logPpspm->id_status) : ($logPpk ? 'Sedang Diproses' : 'Belum Dimulai'),
             'dokumen' => array_filter([
-                'Tgl. Ajukan Kemenkeu' => $logPpspm?->tgl_ajukan_kemenkeu,
                 'No. SPM'              => $logPpspm?->no_spm,
                 'Tgl. SPM'             => $logPpspm?->tgl_spm,
+                'Tgl. Ajukan KPPN'     => $logPpspm?->tgl_ajukan_kemenkeu,
             ]),
         ]);
 
-        $daftarKonfirmasi = $bendaharaLogs->where('tahap', 'KONFIRMASI')->sortBy('id_bendahara');
-
-        if ($daftarKonfirmasi->isEmpty()) {
+        // Tahap KPPN (Penerbitan SP2D)
+        if ($this->status?->kode_status === 'PROSES_KPPN') {
             $timeline->push([
-                'judul'   => 'Konfirmasi Pencairan',
-                'aktor'   => 'Bendahara',
+                'judul'   => 'Proses di KPPN (Penerbitan SP2D)',
+                'aktor'   => 'KPPN',
                 'waktu'   => null,
-                'catatan' => null,
-                'status'  => $logPpspm ? 'Sedang Diproses' : 'Belum Dimulai',
-                'dokumen' => array_filter(['No. SPM' => $logPpspm?->no_spm]),
+                'catatan' => 'Berkas SPM telah diajukan ke KPPN. Menunggu proses dan penerbitan SP2D.',
+                'status'  => 'Sedang Diproses',
+                'dokumen' => array_filter([
+                    'No. SPM' => $logPpspm?->no_spm,
+                    'Tgl. SPM' => $logPpspm?->tgl_spm,
+                ]),
             ]);
-
-            return $timeline;
+        } elseif ($logPpspm && ($logPpspm->no_sp2d || $this->status?->kode_status === 'SELESAI')) {
+            $timeline->push([
+                'judul'   => 'Persetujuan KPPN (Penerbitan SP2D)',
+                'aktor'   => 'KPPN',
+                'waktu'   => $logPpspm->tgl_sp2d ?? $logPpspm->updated_at,
+                'catatan' => null,
+                'status'  => 'Selesai',
+                'dokumen' => array_filter([
+                    'No. SP2D'  => $logPpspm->no_sp2d,
+                    'Tgl. SP2D' => $logPpspm->tgl_sp2d,
+                ]),
+            ]);
         }
 
-        foreach ($daftarKonfirmasi->values() as $urutan => $log) {
-            $timeline->push($this->entriPembayaran(
-                $log,
-                'Konfirmasi Pencairan',
-                $urutan + 1,
-                $daftarKonfirmasi->count(),
-                ['No. SPM' => $log->no_spm ?? $logPpspm?->no_spm]
-            ));
+        $daftarKonfirmasi = $bendaharaLogs->where('tahap', 'KONFIRMASI')->sortBy('id_bendahara');
+
+        if ($daftarKonfirmasi->isNotEmpty()) {
+            foreach ($daftarKonfirmasi->values() as $urutan => $log) {
+                $timeline->push($this->entriPembayaran(
+                    $log,
+                    'Konfirmasi Pencairan',
+                    $urutan + 1,
+                    $daftarKonfirmasi->count(),
+                    ['No. SPM' => $log->no_spm ?? $logPpspm?->no_spm]
+                ));
+            }
         }
 
         $timeline->push($this->entriSisaPembayaran());

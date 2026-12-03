@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/webp" href="{{ asset('aset/bps-icon.webp') }}">
-    <title>Login - Sistem Monitoring Pencairan</title>
+    <title>Login - Sistem Monitoring Pencairan Anggaran Terintegrasi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen items-center justify-center bg-ui-page p-4 text-ui-text">
     <div class="w-full max-w-md rounded-2xl border border-ui-border bg-ui-card p-8 shadow-sm">
         <div class="mb-8 text-center">
             <x-application-logo class="mx-auto h-auto w-60" />
-            <h1 class="mt-6 text-2xl font-bold">Sistem Monitoring Pencairan</h1>
+            <h1 class="mt-6 text-2xl font-bold">Sistem Monitoring Pencairan Anggaran Terintegrasi</h1>
             <p class="mt-2 text-sm text-ui-muted">Masuk menggunakan akun yang diberikan administrator.</p>
         </div>
 
@@ -25,8 +25,9 @@
         <form method="POST" action="{{ route('login') }}" class="space-y-5">
             @csrf
             <div>
-                <x-input-label for="email" value="Email" />
-                <x-text-input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="username" />
+                <x-input-label for="username" value="Username" />
+                <x-text-input id="username" name="username" type="text" value="{{ old('username') }}" required autofocus autocomplete="username" placeholder="Masukkan username / nama akun" />
+                <x-input-error :messages="$errors->get('username')" class="mt-2" />
             </div>
 
             <!-- Password -->

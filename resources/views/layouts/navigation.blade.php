@@ -57,8 +57,11 @@
                         <x-nav-link :href="route('ppspm.dashboard')" :active="request()->routeIs('ppspm.dashboard')">
                             {{ __('Dashboard') }}
                         </x-nav-link>
-                        <x-nav-link :href="route('ppspm.pengajuan.index')" :active="request()->routeIs('ppspm.pengajuan.*')">
+                        <x-nav-link :href="route('ppspm.pengajuan.index')" :active="request()->routeIs('ppspm.pengajuan.*') && request('tab') !== 'kppn'">
                             {{ __('Daftar Pengajuan') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('ppspm.pengajuan.index', ['tab' => 'kppn'])" :active="request('tab') === 'kppn'">
+                            {{ __('Pantau KPPN') }}
                         </x-nav-link>
                         <x-nav-link :href="route('ppspm.riwayat')" :active="request()->routeIs('ppspm.riwayat')">
                             {{ __('Riwayat') }}
@@ -169,8 +172,11 @@
                 <x-responsive-nav-link :href="route('ppspm.dashboard')" :active="request()->routeIs('ppspm.dashboard')">
                     {{ __('Dashboard') }}
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('ppspm.pengajuan.index')" :active="request()->routeIs('ppspm.pengajuan.*')">
+                <x-responsive-nav-link :href="route('ppspm.pengajuan.index')" :active="request()->routeIs('ppspm.pengajuan.*') && request('tab') !== 'kppn'">
                     {{ __('Daftar Pengajuan') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('ppspm.pengajuan.index', ['tab' => 'kppn'])" :active="request('tab') === 'kppn'">
+                    {{ __('Pantau KPPN') }}
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('ppspm.riwayat')" :active="request()->routeIs('ppspm.riwayat')">
                     {{ __('Riwayat') }}

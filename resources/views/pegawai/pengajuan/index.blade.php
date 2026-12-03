@@ -124,7 +124,7 @@
                         @class([
                             'inline-flex rounded-full px-3 py-1 text-xs font-semibold',
                             'bg-amber-100 text-amber-700' => in_array($item->status?->kode_status, [
-                                'DIAJUKAN', 'VERIFIKASI_1', 'VERIFIKASI_2', 'VERIFIKASI_3', 
+                                'DIAJUKAN', 'VERIFIKASI_1', 'VERIFIKASI_2', 'VERIFIKASI_PPK', 'DANA_TERTUNDA', 
                                 'MENUNGGU_PENCAIRAN', 'PROSES_PPK', 'PROSES_PPSPM', 'PROSES_KONFIRMASI_BENDAHARA'
                             ]),
                             // Sudah ada uang keluar tapi belum lunas: dibedakan dari

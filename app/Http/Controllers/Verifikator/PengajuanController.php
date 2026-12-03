@@ -20,16 +20,14 @@ class PengajuanController extends Controller
 
     public function index()
     {
-        $urutan = auth()->user()->urutan_verifikator;
+        $urutan = (int) auth()->user()->urutan_verifikator;
 
-        $query = Pengajuan::with('pemohon');
+        $query = Pengajuan::with(['pemohon', 'status']);
 
-        if ($urutan == 1) {
-            $query->whereIn('id_status', [1, 2]);
-        } elseif ($urutan == 2) {
-            $query->where('id_status', 3);
-        } elseif ($urutan == 3) {
-            $query->where('id_status', 4);
+        if ($urutan === 1) {
+            $query->whereHas('status', fn ($q) => $q->whereIn('kode_status', ['DIAJUKAN', 'VERIFIKASI_1']));
+        } elseif ($urutan === 2) {
+            $query->whereHas('status', fn ($q) => $q->where('kode_status', 'VERIFIKASI_2'));
         }
 
         $pengajuan = $query->get();
@@ -51,6 +49,7 @@ class PengajuanController extends Controller
             'penerima',
             'verifikasi.verifikator',
             'verifikasi.statusVerifikasi',
+            'ppk.user',
         ])->findOrFail($id);
 
         $urutan = (int) auth()->user()->urutan_verifikator;
@@ -58,7 +57,6 @@ class PengajuanController extends Controller
         $kodeStatusYangDiizinkan = match ($urutan) {
             1 => ['DIAJUKAN', 'VERIFIKASI_1'],
             2 => ['VERIFIKASI_2'],
-            3 => ['VERIFIKASI_3'],
             default => [],
         };
 
@@ -93,7 +91,6 @@ class PengajuanController extends Controller
     $kodeStatusYangDiizinkan = match ($tahapVerifikator) {
         1 => ['DIAJUKAN', 'VERIFIKASI_1'],
         2 => ['VERIFIKASI_2'],
-        3 => ['VERIFIKASI_3'],
         default => [],
     };
 
@@ -143,13 +140,42 @@ class PengajuanController extends Controller
         );
 }
 
-    public function riwayat()
+    public function riwayat(Request $request)
     {
-        $riwayat = Verifikasi::with(['pengajuan.user', 'pengajuan.status', 'statusVerifikasi'])
-                    ->where('id_verifikator', auth()->id())
-                    ->orderByDesc('id_verifikasi')
-                    ->paginate(15);
+        $status = strtolower((string) $request->query('status', ''));
 
-        return view('verifikator.riwayat', compact('riwayat'));
+        $baseQuery = Verifikasi::where('id_verifikator', auth()->id());
+
+        $countSemua = (clone $baseQuery)->count();
+        $countAcc = (clone $baseQuery)->where('id_status_verifikasi', \App\Models\StatusVerifikasi::ACC)->count();
+        $countRevisi = (clone $baseQuery)->where('id_status_verifikasi', \App\Models\StatusVerifikasi::REVISI)->count();
+        $countTolak = (clone $baseQuery)->where('id_status_verifikasi', \App\Models\StatusVerifikasi::TOLAK)->count();
+
+        $query = Verifikasi::with([
+            'pengajuan.pemohon',
+            'pengajuan.status',
+            'pengajuan.penerima',
+            'pengajuan.tim',
+            'statusVerifikasi',
+        ])->where('id_verifikator', auth()->id());
+
+        if ($status === 'acc') {
+            $query->where('id_status_verifikasi', \App\Models\StatusVerifikasi::ACC);
+        } elseif ($status === 'revisi') {
+            $query->where('id_status_verifikasi', \App\Models\StatusVerifikasi::REVISI);
+        } elseif ($status === 'tolak') {
+            $query->where('id_status_verifikasi', \App\Models\StatusVerifikasi::TOLAK);
+        }
+
+        $riwayat = $query->orderByDesc('id_verifikasi')->paginate(15)->withQueryString();
+
+        return view('verifikator.riwayat', compact(
+            'riwayat',
+            'status',
+            'countSemua',
+            'countAcc',
+            'countRevisi',
+            'countTolak'
+        ));
     }
 }

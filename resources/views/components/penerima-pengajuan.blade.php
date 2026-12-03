@@ -143,18 +143,22 @@
             </span>
 
             <span class="flex flex-wrap items-center gap-3">
-                <template x-if="selisih !== 0">
+                <template x-if="totalPengajuan > 0 && selisih !== 0">
                     <span x-bind:class="selisih > 0 ? 'font-semibold text-status-rejected' : 'text-status-pending'"
                           x-text="selisih > 0
                               ? 'Melebihi total pengajuan ' + rupiah(selisih)
                               : 'Kurang ' + rupiah(-selisih) + ' dari total pengajuan'"></span>
                 </template>
 
-                <template x-if="selisih === 0 && total > 0">
+                <template x-if="totalPengajuan > 0 && selisih === 0 && total > 0">
                     <span class="font-semibold text-status-done">Cocok dengan total pengajuan</span>
                 </template>
 
-                <button type="button" x-on:click="samakanTotal()" x-show="selisih !== 0 && total > 0"
+                <template x-if="totalPengajuan === 0 && total > 0">
+                    <span class="text-xs text-ui-muted">Total pengajuan belum diisi</span>
+                </template>
+
+                <button type="button" x-on:click="samakanTotal()" x-show="(selisih !== 0 || totalPengajuan === 0) && total > 0"
                         class="rounded-lg border border-ui-border px-2.5 py-1 text-xs font-semibold text-pov-pengajuan hover:bg-ui-card">
                     Pakai total daftar
                 </button>
@@ -467,6 +471,13 @@
                         this.pesan = hasil.length + ' penerima berhasil dibaca'
                             + (dilewati > 0 ? ', ' + dilewati + ' baris dilewati karena nama atau nominalnya kosong' : '')
                             + '. Periksa dan perbaiki bila perlu sebelum mengirim.';
+
+                        // Bila kolom Total Nominal pengajuan masih kosong/nol, otomatis samakan dengan total daftar
+                        if (this.totalPengajuan === 0 && this.total > 0) {
+                            this.$nextTick(() => {
+                                this.samakanTotal();
+                            });
+                        }
                     },
 
                     /**

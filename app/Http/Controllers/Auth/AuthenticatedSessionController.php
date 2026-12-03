@@ -29,7 +29,7 @@ class AuthenticatedSessionController extends Controller
         auth()->logout();
 
         return back()->withErrors([
-            'email' => 'Akun Anda tidak aktif.',
+            'username' => 'Akun Anda tidak aktif.',
         ]);
     }
 
