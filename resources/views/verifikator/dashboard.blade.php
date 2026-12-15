@@ -305,11 +305,6 @@
                                     <p class="line-clamp-2 text-gray-800" title="{{ $item->keterangan ?? $item->perihal }}">
                                         {{ $item->keterangan ?? $item->perihal ?? '-' }}
                                     </p>
-                                    @if($item->bulan_kegiatan)
-                                        <p class="mt-1 text-xs text-gray-400">
-                                            Bulan kegiatan: {{ $item->bulan_kegiatan }}
-                                        </p>
-                                    @endif
                                 </td>
 
                                 {{-- Total Nominal --}}

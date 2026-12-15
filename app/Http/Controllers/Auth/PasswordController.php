@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProfilLog;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,20 +23,43 @@ class PasswordController extends Controller
     }
 
     /**
-     * Simpan perubahan No. HP / WhatsApp milik akun sendiri.
+     * Simpan perubahan username/nama dan No. HP / WhatsApp milik akun sendiri.
      */
     public function updateProfil(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
         $validated = $request->validateWithBag('updateProfil', [
+            'nama_lengkap' => [
+                'required',
+                'string',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+                    $dipakai = User::whereRaw('LOWER(nama_lengkap) = ?', [strtolower(trim((string) $value))])
+                        ->where('id_user', '!=', $user->id_user)
+                        ->exists();
+
+                    if ($dipakai) {
+                        $fail('Username / nama tersebut sudah digunakan oleh akun lain.');
+                    }
+                },
+            ],
             'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9]{7,20}$/'],
         ], [
-            'no_hp.regex' => 'Format nomor HP tidak valid. Gunakan angka saja (boleh diawali +).',
-            'no_hp.max'   => 'Nomor HP maksimal 20 karakter.',
+            'nama_lengkap.required' => 'Username / nama wajib diisi.',
+            'nama_lengkap.max'      => 'Username / nama maksimal 255 karakter.',
+            'no_hp.regex'           => 'Format nomor HP tidak valid. Gunakan angka saja (boleh diawali +).',
+            'no_hp.max'             => 'Nomor HP maksimal 20 karakter.',
         ]);
 
-        $request->user()->update(['no_hp' => $validated['no_hp']]);
+        $validated['nama_lengkap'] = trim($validated['nama_lengkap']);
 
-        return back()->with('success_profil', 'Nomor HP berhasil diperbarui.');
+        $sebelum = $user->only(['nama_lengkap', 'no_hp']);
+        $user->update($validated);
+
+        ProfilLog::catatPerubahan($user, $sebelum, $validated, $user->id_user);
+
+        return back()->with('success_profil', 'Profil berhasil diperbarui.');
     }
 
     /**
@@ -54,8 +79,17 @@ class PasswordController extends Controller
             'password.different'              => 'Password baru harus berbeda dari password saat ini.',
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+        $user->update([
             'password' => Hash::make($validated['password']),
+        ]);
+
+        ProfilLog::create([
+            'id_user' => $user->id_user,
+            'diubah_oleh' => $user->id_user,
+            'kolom' => 'password',
+            'nilai_lama' => '***',
+            'nilai_baru' => 'Password diperbarui',
         ]);
 
         return back()->with('success', 'Password berhasil diperbarui.');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProfilLog;
 use App\Models\Tim;
 use App\Models\Role;
 use App\Models\User;
@@ -77,9 +78,24 @@ class UserController extends Controller
             ? $validated['urutan_verifikator']
             : null;
 
+        $sebelum = $user->only(['nama_lengkap', 'email', 'no_hp']);
+        $passwordDiubah = ! empty($validated['password']);
+
         $user->update($validated);
         // sync() sekaligus mengeluarkan user dari tim yang centangnya dilepas.
         $user->tim()->sync($tim);
+
+        ProfilLog::catatPerubahan($user, $sebelum, $user->only(['nama_lengkap', 'email', 'no_hp']), auth()->id());
+
+        if ($passwordDiubah) {
+            ProfilLog::create([
+                'id_user' => $user->id_user,
+                'diubah_oleh' => auth()->id(),
+                'kolom' => 'password',
+                'nilai_lama' => '***',
+                'nilai_baru' => 'Password direset oleh Admin',
+            ]);
+        }
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
     }

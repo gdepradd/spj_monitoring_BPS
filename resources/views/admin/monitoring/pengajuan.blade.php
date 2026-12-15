@@ -12,12 +12,25 @@
         $adaFilter = collect($filter)->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty();
     @endphp
 
-    <div class="mb-5">
-        <p class="text-sm font-medium text-status-neutral">Super Admin — Pemantauan Menyeluruh</p>
-        <h2 class="mt-1 text-2xl font-bold">Semua Pengajuan</h2>
-        <p class="mt-1 text-sm text-ui-muted">
-            Seluruh pengajuan dari semua pegawai. Klik satu baris untuk melihat detail dan seluruh tahapannya.
-        </p>
+    <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <p class="text-sm font-medium text-status-neutral">Super Admin — Pemantauan Menyeluruh</p>
+            <h2 class="mt-1 text-2xl font-bold">Semua Pengajuan</h2>
+            <p class="mt-1 text-sm text-ui-muted">
+                Seluruh pengajuan dari semua pegawai. Klik satu baris untuk melihat detail dan seluruh tahapannya.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.monitoring.terhapus') }}"
+               class="rounded-lg border border-ui-border bg-ui-card px-4 py-2 text-sm font-medium hover:bg-ui-page">
+                Pengajuan Terhapus
+            </a>
+            <a href="{{ route('admin.monitoring.admin-log') }}"
+               class="rounded-lg border border-ui-border bg-ui-card px-4 py-2 text-sm font-medium hover:bg-ui-page">
+                Log Aktivitas Admin
+            </a>
+        </div>
     </div>
 
     {{-- Filter --}}
@@ -141,10 +154,21 @@
                                 PPSPM {{ $item->ppspm_count }}
                             </td>
                             <td class="px-4 py-3">
-                                <a href="{{ route('admin.monitoring.show', $item->id_pengajuan) }}"
-                                   class="inline-flex rounded-lg bg-status-neutral px-3 py-1 text-xs font-semibold text-ui-card hover:opacity-90">
-                                    Detail
-                                </a>
+                                <div class="flex items-center gap-2">
+                                    <a href="{{ route('admin.monitoring.show', $item->id_pengajuan) }}"
+                                       class="inline-flex rounded-lg bg-status-neutral px-3 py-1 text-xs font-semibold text-ui-card hover:opacity-90">
+                                        Detail
+                                    </a>
+                                    <form method="POST" action="{{ route('admin.monitoring.destroy', $item->id_pengajuan) }}"
+                                          onsubmit="return confirm('Pindahkan pengajuan {{ $item->no_pengajuan }} ke Pengajuan Terhapus? Data masih dapat dipulihkan dalam 30 hari sebelum dihapus permanen otomatis.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="inline-flex rounded-lg border border-status-rejected/30 bg-status-rejected/10 px-3 py-1 text-xs font-semibold text-status-rejected hover:bg-status-rejected hover:text-white transition">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty

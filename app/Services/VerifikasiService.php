@@ -127,8 +127,8 @@ class VerifikasiService
             );
         } elseif ($kodeKeputusan === 'ACC') {
             if ($tahapVerifikator === 1) {
-                FonnteService::notifyRole(
-                    'verifikator',
+                FonnteService::notifyVerifikator(
+                    2,
                     FonnteService::formatDetail(
                         $pengajuan,
                         'MENUNGGU VERIFIKASI TAHAP 2',

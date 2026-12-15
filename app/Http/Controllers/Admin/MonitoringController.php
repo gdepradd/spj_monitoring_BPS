@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminLog;
 use App\Models\Pengajuan;
+use App\Models\ProfilLog;
 use App\Models\StatusPencairan;
 use App\Models\StatusPengajuan;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +123,8 @@ class MonitoringController extends Controller
     */
     public function pengajuan(Request $request): View
     {
+        Pengajuan::bersihkanKadaluarsa();
+
         $filter = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'exists:status_pengajuan,kode_status'],
@@ -245,6 +250,125 @@ class MonitoringController extends Controller
         ));
     }
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Hapus (Soft Delete), Pulihkan, Daftar Terhapus, & Log Aktivitas Admin
+    |--------------------------------------------------------------------------
+    */
+    public function destroy($id): RedirectResponse
+    {
+        $pengajuan = Pengajuan::with('user')->findOrFail($id);
+        $noPengajuan = $pengajuan->no_pengajuan;
+        $nominal = 'Rp ' . number_format((float) $pengajuan->total_nominal, 0, ',', '.');
+        $pemohon = $pengajuan->user?->nama_lengkap ?? '-';
+
+        DB::transaction(function () use ($pengajuan, $noPengajuan, $nominal, $pemohon) {
+            $pengajuan->delete();
+
+            AdminLog::create([
+                'id_admin' => auth()->id(),
+                'aksi' => 'HAPUS',
+                'id_pengajuan' => $pengajuan->id_pengajuan,
+                'no_pengajuan' => $noPengajuan,
+                'keterangan' => "Pemohon: {$pemohon} | Nominal: {$nominal} | Dapat dipulihkan dalam 30 hari.",
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.monitoring.pengajuan')
+            ->with('success', "Pengajuan {$noPengajuan} dipindahkan ke Pengajuan Terhapus (dapat dipulihkan dalam 30 hari).");
+    }
+
+    public function terhapus(): View
+    {
+        Pengajuan::bersihkanKadaluarsa();
+
+        $pengajuanTerhapus = Pengajuan::onlyTrashed()
+            ->with(['user', 'status'])
+            ->orderByDesc('deleted_at')
+            ->paginate(20);
+
+        return view('admin.monitoring.terhapus', compact('pengajuanTerhapus'));
+    }
+
+    public function restore($id): RedirectResponse
+    {
+        $pengajuan = Pengajuan::onlyTrashed()->with('user')->findOrFail($id);
+        $noPengajuan = $pengajuan->no_pengajuan;
+        $nominal = 'Rp ' . number_format((float) $pengajuan->total_nominal, 0, ',', '.');
+        $pemohon = $pengajuan->user?->nama_lengkap ?? '-';
+
+        DB::transaction(function () use ($pengajuan, $noPengajuan, $nominal, $pemohon) {
+            $pengajuan->restore();
+
+            AdminLog::create([
+                'id_admin' => auth()->id(),
+                'aksi' => 'PULIHKAN',
+                'id_pengajuan' => $pengajuan->id_pengajuan,
+                'no_pengajuan' => $noPengajuan,
+                'keterangan' => "Pemohon: {$pemohon} | Nominal: {$nominal} | Dipulihkan kembali ke daftar aktif.",
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.monitoring.terhapus')
+            ->with('success', "Pengajuan {$noPengajuan} berhasil dipulihkan kembali.");
+    }
+
+    public function adminLog(Request $request): View
+    {
+        Pengajuan::bersihkanKadaluarsa();
+
+        $filter = $request->validate([
+            'aksi' => ['nullable', 'string', 'in:HAPUS,PULIHKAN,HAPUS_PERMANEN'],
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+        ]);
+
+        $logs = AdminLog::with('admin')
+            ->when($filter['aksi'] ?? null, fn ($q, $aksi) => $q->where('aksi', $aksi))
+            ->when($filter['dari'] ?? null, fn ($q, $dari) => $q->whereDate('created_at', '>=', $dari))
+            ->when($filter['sampai'] ?? null, fn ($q, $sampai) => $q->whereDate('created_at', '<=', $sampai))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id_admin_log')
+            ->paginate(25)
+            ->withQueryString();
+
+        $daftarAksi = AdminLog::LABEL_AKSI;
+
+        return view('admin.monitoring.admin-log', compact('logs', 'daftarAksi', 'filter'));
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Log perubahan profil user (username/nama, no. HP, email, password)
+    |--------------------------------------------------------------------------
+    */
+    public function profilLog(Request $request): View
+    {
+        $filter = $request->validate([
+            'user_id' => ['nullable', 'integer', 'exists:users,id_user'],
+            'kolom' => ['nullable', 'string', 'in:nama_lengkap,no_hp,email,password'],
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+        ]);
+
+        $logs = ProfilLog::with(['user', 'pelaku'])
+            ->when($filter['user_id'] ?? null, fn ($q, $id) => $q->where('id_user', $id))
+            ->when($filter['kolom'] ?? null, fn ($q, $kolom) => $q->where('kolom', $kolom))
+            ->when($filter['dari'] ?? null, fn ($q, $dari) => $q->whereDate('created_at', '>=', $dari))
+            ->when($filter['sampai'] ?? null, fn ($q, $sampai) => $q->whereDate('created_at', '<=', $sampai))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id_log')
+            ->paginate(25)
+            ->withQueryString();
+
+        $daftarUser = User::orderBy('nama_lengkap')->get(['id_user', 'nama_lengkap']);
+        $daftarKolom = ProfilLog::LABEL_KOLOM;
+
+        return view('admin.monitoring.profil-log', compact('logs', 'daftarUser', 'daftarKolom', 'filter'));
+    }
 
     /*
     |--------------------------------------------------------------------------

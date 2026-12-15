@@ -34,9 +34,25 @@ class PengajuanPolicy
         return $pengajuan->id_user === $user->id_user;
     }
 
+    /**
+     * Pengajuan dianggap belum diproses Verifikator 1 apabila statusnya masih
+     * DIAJUKAN / VERIFIKASI_1 dan belum ada satu pun catatan verifikasi.
+     */
+    public function belumDiprosesVerifikator1(Pengajuan $pengajuan): bool
+    {
+        return in_array($pengajuan->status?->kode_status, ['DIAJUKAN', 'VERIFIKASI_1'], true)
+            && ! $pengajuan->verifikasi()->exists();
+    }
+
     public function update(User $user, Pengajuan $pengajuan): bool
     {
         return $this->view($user, $pengajuan)
-            && $pengajuan->status?->kode_status === 'REVISI';
+            && ($pengajuan->status?->kode_status === 'REVISI' || $this->belumDiprosesVerifikator1($pengajuan));
+    }
+
+    public function delete(User $user, Pengajuan $pengajuan): bool
+    {
+        return $this->view($user, $pengajuan)
+            && $this->belumDiprosesVerifikator1($pengajuan);
     }
 }

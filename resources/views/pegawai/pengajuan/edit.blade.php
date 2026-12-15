@@ -1,12 +1,25 @@
-<x-app-layout title="Perbaiki Pengajuan">
+@php
+    $sedangRevisi = $pengajuan->status?->kode_status === 'REVISI';
+@endphp
+
+<x-app-layout :title="$sedangRevisi ? 'Perbaiki Pengajuan' : 'Edit Pengajuan'">
     <div class="max-w-3xl rounded-xl border border-ui-border bg-ui-card p-6">
-        <div class="mb-5 rounded-lg border border-status-revisi/20 bg-status-revisi/10 p-4 text-sm">
-            Pengajuan ini berstatus <strong>REVISI</strong>. Setelah disimpan, status kembali ke <strong>VERIFIKASI_1</strong> sesuai keputusan default pada issue.
-        </div>
+        @if($sedangRevisi)
+            <div class="mb-5 rounded-lg border border-status-revisi/20 bg-status-revisi/10 p-4 text-sm">
+                Pengajuan ini berstatus <strong>REVISI</strong>. Setelah disimpan, pengajuan akan diteruskan kembali ke pemeriksa terkait.
+            </div>
+        @else
+            <div class="mb-5 rounded-lg border border-pov-pengajuan/20 bg-pov-pengajuan/10 p-4 text-sm">
+                Pengajuan ini belum diproses oleh Verifikator 1 sehingga Anda masih dapat mengubahnya.
+            </div>
+        @endif
 
         <form method="POST" action="{{ route('pengajuan.update', $pengajuan) }}" class="space-y-5">
             @csrf
             @method('PUT')
+
+            {{-- Tombol Import SPJ di bagian atas form --}}
+            <x-import-spj />
 
             <div>
                 <x-input-label for="tanggal_pengajuan" value="Tanggal Pengajuan" />
@@ -45,43 +58,26 @@
             @endif
 
             <div>
-                <x-input-label for="bulan_kegiatan" value="Tanggal Kegiatan" />
-                <x-text-input id="bulan_kegiatan" name="bulan_kegiatan" type="date" value="{{ old('bulan_kegiatan', $pengajuan->bulan_kegiatan ? \Carbon\Carbon::parse($pengajuan->bulan_kegiatan)->toDateString() : '') }}" required />
-                @error('bulan_kegiatan')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
-                <x-input-label for="nama_penerima" value="Penerima Pembayaran (Opsional jika mengisi Daftar Penerima)" />
-                <x-text-input id="nama_penerima" name="nama_penerima" value="{{ old('nama_penerima', $pengajuan->nama_penerima) }}" placeholder="Kosongkan jika ada daftar penerima di bawah" />
-                @error('nama_penerima')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
-            </div>
-
-            <div>
                 <x-input-label for="keterangan" value="Keterangan / Ringkasan Dokumen SPJ" />
                 <textarea id="keterangan" name="keterangan" rows="5" required class="mt-1 block w-full rounded-lg border-ui-border bg-ui-card focus:border-pov-pengajuan focus:ring-pov-pengajuan">{{ old('keterangan', $pengajuan->keterangan) }}</textarea>
                 @error('keterangan')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
             </div>
 
+            {{-- Daftar penerima & Total Nominal di dalamnya --}}
             <div>
-                <x-input-label for="total_nominal" value="Total Nominal" />
-                <x-input-rupiah id="total_nominal" name="total_nominal" :value="old('total_nominal', $pengajuan->total_nominal)" required />
-                @error('total_nominal')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
+                <x-penerima-pengajuan :penerima="$pengajuan->penerima" :total-nominal="old('total_nominal', $pengajuan->total_nominal)" />
             </div>
 
-            {{-- Daftar penerima ikut bisa diperbaiki saat revisi, termasuk diimpor
-                 ulang dari berkas lain. Daftar lama ditulis ulang, bukan ditambah. --}}
-            <div>
-                <x-penerima-pengajuan :penerima="$pengajuan->penerima" />
-            </div>
-
-            <div>
-                <x-input-label for="catatan_pengaju" value="Catatan Perbaikan dari Pegawai" />
-                <textarea id="catatan_pengaju" name="catatan_pengaju" rows="4" class="mt-1 block w-full rounded-lg border-ui-border bg-ui-card focus:border-pov-pengajuan focus:ring-pov-pengajuan">{{ old('catatan_pengaju', $pengajuan->catatan_pengaju) }}</textarea>
-                @error('catatan_pengaju')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
-            </div>
+            @if($sedangRevisi)
+                <div>
+                    <x-input-label for="catatan_pengaju" value="Catatan Perbaikan dari Pegawai" />
+                    <textarea id="catatan_pengaju" name="catatan_pengaju" rows="4" class="mt-1 block w-full rounded-lg border-ui-border bg-ui-card focus:border-pov-pengajuan focus:ring-pov-pengajuan">{{ old('catatan_pengaju', $pengajuan->catatan_pengaju) }}</textarea>
+                    @error('catatan_pengaju')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
+                </div>
+            @endif
 
             <div class="flex gap-3">
-                <x-primary-button>Kirim Perbaikan</x-primary-button>
+                <x-primary-button>{{ $sedangRevisi ? 'Kirim Perbaikan' : 'Simpan Perubahan' }}</x-primary-button>
                 <a href="{{ route('pengajuan.show', $pengajuan) }}" class="rounded-lg border border-ui-border px-4 py-2 text-sm font-medium">Batal</a>
             </div>
         </form>

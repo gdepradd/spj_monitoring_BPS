@@ -9,6 +9,10 @@
         <form method="POST" action="{{ route('pengajuan.store') }}" class="mt-6 space-y-5">
             
             @csrf
+
+            {{-- Tombol Import SPJ di bagian atas form --}}
+            <x-import-spj />
+
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700">Tanggal Pengajuan</label>
                 <input type="text" value="{{ \Carbon\Carbon::now()->format('d/m/y') }}" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 shadow-sm cursor-not-allowed" disabled>
@@ -37,50 +41,15 @@
                 </div>
             @endif
 
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Tanggal Kegiatan</label>
-                <input type="date" name="bulan_kegiatan" value="{{ old('bulan_kegiatan') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
-                @error('bulan_kegiatan') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-            </div>
-
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">
-                    Penerima Pembayaran <span class="text-xs font-normal text-ui-muted">(Opsional jika mengisi Daftar Penerima Pembayaran di bawah)</span>
-                </label>
-                <input type="text" name="nama_penerima" value="{{ old('nama_penerima') }}" 
-                       placeholder="Nama penerima pembayaran / kosongkan bila dirinci pada daftar penerima di bawah"
-                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                @error('nama_penerima') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-            </div>
-            <!-- <div>
-                <x-input-label for="tanggal_pengajuan" value="Tanggal Pengajuan" />
-                <x-text-input id="tanggal_pengajuan" name="tanggal_pengajuan" type="date" value="{{ old('tanggal_pengajuan', now()->toDateString()) }}" required />
-                @error('tanggal_pengajuan')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
-            </div> -->
-
-            <!-- <div>
-                <x-input-label for="perihal" value="Perihal" />
-                <x-text-input id="perihal" name="perihal" value="{{ old('perihal') }}" required />
-                @error('perihal')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
-            </div> -->
-
             <div>
                 <x-input-label for="keterangan" value="Keterangan / Uraian Pengajuan SPJ (Sesuai SPJ)" />
                 <textarea id="keterangan" name="keterangan" rows="5" required class="mt-1 block w-full rounded-lg border-ui-border bg-ui-card focus:border-pov-pengajuan focus:ring-pov-pengajuan">{{ old('keterangan') }}</textarea>
                 @error('keterangan')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
             </div>
 
+            {{-- Daftar penerima pembayaran & Total Nominal di dalamnya --}}
             <div>
-                <x-input-label for="total_nominal" value="Total Nominal (Sesuai SPJ)" />
-                <x-input-rupiah id="total_nominal" name="total_nominal" :value="old('total_nominal')" required />
-                @error('total_nominal')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
-            </div>
-
-            {{-- Daftar penerima pembayaran. Opsional, dan bisa diimpor dari berkas
-                 Excel/CSV supaya daftar yang panjang tidak perlu diketik satu per satu.
-                 Bendahara memakai daftar ini sebagai isian awal form pencairan. --}}
-            <div>
-                <x-penerima-pengajuan />
+                <x-penerima-pengajuan :total-nominal="old('total_nominal')" />
             </div>
 
             <div class="flex gap-3">
@@ -89,14 +58,4 @@
             </div>
         </form>
     </div>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script>
-        flatpickr("input[name='bulan_kegiatan']", {
-            dateFormat: "Y-m-d",
-            altInput: true,
-            altFormat: "d/m/y",
-            allowInput: true
-        });
-    </script>
 </x-app-layout>

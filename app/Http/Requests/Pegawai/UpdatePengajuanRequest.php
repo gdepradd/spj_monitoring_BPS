@@ -20,9 +20,6 @@ class UpdatePengajuanRequest extends FormRequest
     {
         return array_merge([
             'tanggal_pengajuan' => ['required', 'date'],
-            // Ikut divalidasi karena update() menulis ulang kolom-kolom ini;
-            // tanpa input yang sepadan, perbaikan pengajuan akan mengosongkannya.
-            'bulan_kegiatan' => ['required', 'date'],
             'nama_penerima' => ['nullable', 'string', 'max:255'],
             'keterangan' => ['required', 'string', 'max:5000'],
             'total_nominal' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
@@ -40,12 +37,11 @@ class UpdatePengajuanRequest extends FormRequest
         $this->periksaTotalPenerima($validator);
 
         $validator->after(function ($validator) {
-            $namaPenerima = trim((string) $this->input('nama_penerima'));
             $penerima = $this->input('penerima', []);
             $adaPenerimaDaftar = is_array($penerima) && collect($penerima)->filter(fn ($p) => !empty(trim($p['nama_penerima'] ?? '')))->isNotEmpty();
 
-            if (empty($namaPenerima) && ! $adaPenerimaDaftar) {
-                $validator->errors()->add('nama_penerima', 'Penerima pembayaran wajib diisi (isi penerima pembayaran atau masukkan daftar penerima pembayaran).');
+            if (! $adaPenerimaDaftar) {
+                $validator->errors()->add('penerima', 'Daftar penerima pembayaran wajib diisi minimal 1 penerima.');
             }
         });
     }

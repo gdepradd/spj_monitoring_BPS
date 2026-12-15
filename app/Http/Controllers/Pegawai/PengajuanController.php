@@ -237,7 +237,6 @@ class PengajuanController extends Controller
                 'keterangan' => $request->keterangan,
                 'total_nominal' => $request->total_nominal,
                 'id_status' => $statusAwal->id_status,
-                'bulan_kegiatan' => $request->bulan_kegiatan,
                 // Tim pengaju dicatat dua kali dengan sengaja: id_tim untuk
                 // menyaring pengajuan rekan satu tim, dan tim_pengaju sebagai
                 // cuplikan nama agar dokumen lama tidak berubah bila tim diganti nama.
@@ -246,10 +245,15 @@ class PengajuanController extends Controller
                 'nama_penerima' => $namaPenerima ?: null,
                 'catatan_pengaju' => $request->catatan_pengaju,
             ]);
-            \App\Services\FonnteService::notifyRole('verifikator', \App\Services\FonnteService::formatDetail(
+            $tahapTujuan = $lewatiTahap1 ? 2 : 1;
+            $pesanVerifikator = $lewatiTahap1
+                ? "Pengajuan baru dari {$pengaju->nama_lengkap} (melewati Tahap 1). Mohon segera diverifikasi Tahap 2."
+                : "Pengajuan baru dari {$pengaju->nama_lengkap}. Mohon segera diverifikasi Tahap 1.";
+
+            FonnteService::notifyVerifikator($tahapTujuan, FonnteService::formatDetail(
                 $pengajuan,
                 'PENGAJUAN BARU',
-                "Pengajuan baru dari {$pengaju->nama_lengkap}. Mohon segera diverifikasi."
+                $pesanVerifikator
             ));
 
             $this->simpanPenerima($pengajuan, $request->input('penerima', []));
@@ -399,39 +403,48 @@ class PengajuanController extends Controller
     */
    public function update(UpdatePengajuanRequest $request, Pengajuan $pengajuan)
     {
-        // 1. Tentukan status tujuan perbaikan berdasarkan pihak yang meminta revisi terakhir
-        $ppspmRevisi = $pengajuan->ppspm()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_ppspm')->first();
-        $bendaharaRevisi = $pengajuan->bendahara()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_bendahara')->first();
-        $ppkRevisi = $pengajuan->ppk()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_ppk')->first();
-        $verifikasiTerakhir = $pengajuan->verifikasi()->latest('id_verifikasi')->first();
+        $pengajuan->load('status');
+        Gate::authorize('update', $pengajuan);
 
-        // Cari pihak yang meminta revisi paling mutakhir
-        $revisiList = collect([
-            ['role' => 'ppspm', 'waktu' => $ppspmRevisi?->tanggal_proses ?? $ppspmRevisi?->created_at],
-            ['role' => 'bendahara', 'waktu' => $bendaharaRevisi?->tanggal_proses ?? $bendaharaRevisi?->created_at],
-            ['role' => 'ppk', 'waktu' => $ppkRevisi?->tanggal_proses ?? $ppkRevisi?->created_at],
-            ['role' => 'verifikator', 'waktu' => ($verifikasiTerakhir && (int) $verifikasiTerakhir->id_status_verifikasi === 3) ? ($verifikasiTerakhir->tanggal_verifikasi ?? $verifikasiTerakhir->created_at) : null],
-        ])->filter(fn ($item) => !is_null($item['waktu']))->sortByDesc('waktu')->first();
+        $sedangRevisi = $pengajuan->status?->kode_status === 'REVISI';
+        $targetRole = null;
 
-        $latestRole = $revisiList['role'] ?? null;
+        if ($sedangRevisi) {
+            // 1. Tentukan status tujuan perbaikan berdasarkan pihak yang meminta revisi terakhir
+            $ppspmRevisi = $pengajuan->ppspm()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_ppspm')->first();
+            $bendaharaRevisi = $pengajuan->bendahara()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_bendahara')->first();
+            $ppkRevisi = $pengajuan->ppk()->where('id_status', \App\Models\StatusPencairan::REVISI)->latest('id_ppk')->first();
+            $verifikasiTerakhir = $pengajuan->verifikasi()->latest('id_verifikasi')->first();
 
-        if ($latestRole === 'ppspm') {
-            // Setelah direvisi oleh pengaju dari revisi PPSPM atau KPPN,
-            // pengajuan diperiksa kembali oleh PPK untuk disetujui kembali.
-            $kodeStatusBaru = 'PROSES_PPK';
-            $targetRole = 'ppk';
-        } elseif ($latestRole === 'bendahara') {
-            $kodeStatusBaru = 'MENUNGGU_PENCAIRAN';
-            $targetRole = 'bendahara';
-        } elseif ($latestRole === 'ppk') {
-            $kodeStatusBaru = 'VERIFIKASI_PPK';
-            $targetRole = 'ppk';
-        } elseif ($verifikasiTerakhir) {
-            $kodeStatusBaru = 'VERIFIKASI_' . min(2, (int) $verifikasiTerakhir->tahap);
-            $targetRole = 'verifikator';
+            // Cari pihak yang meminta revisi paling mutakhir
+            $revisiList = collect([
+                ['role' => 'ppspm', 'waktu' => $ppspmRevisi?->tanggal_proses ?? $ppspmRevisi?->created_at],
+                ['role' => 'bendahara', 'waktu' => $bendaharaRevisi?->tanggal_proses ?? $bendaharaRevisi?->created_at],
+                ['role' => 'ppk', 'waktu' => $ppkRevisi?->tanggal_proses ?? $ppkRevisi?->created_at],
+                ['role' => 'verifikator', 'waktu' => ($verifikasiTerakhir && (int) $verifikasiTerakhir->id_status_verifikasi === 3) ? ($verifikasiTerakhir->tanggal_verifikasi ?? $verifikasiTerakhir->created_at) : null],
+            ])->filter(fn ($item) => !is_null($item['waktu']))->sortByDesc('waktu')->first();
+
+            $latestRole = $revisiList['role'] ?? null;
+
+            if ($latestRole === 'ppspm') {
+                $kodeStatusBaru = 'PROSES_PPK';
+                $targetRole = 'ppk';
+            } elseif ($latestRole === 'bendahara') {
+                $kodeStatusBaru = 'MENUNGGU_PENCAIRAN';
+                $targetRole = 'bendahara';
+            } elseif ($latestRole === 'ppk') {
+                $kodeStatusBaru = 'VERIFIKASI_PPK';
+                $targetRole = 'ppk';
+            } elseif ($verifikasiTerakhir) {
+                $kodeStatusBaru = 'VERIFIKASI_' . min(2, (int) $verifikasiTerakhir->tahap);
+                $targetRole = 'verifikator';
+            } else {
+                $kodeStatusBaru = 'DIAJUKAN';
+                $targetRole = 'verifikator';
+            }
         } else {
-            $kodeStatusBaru = 'DIAJUKAN';
-            $targetRole = 'verifikator';
+            // Pengajuan diedit sebelum diproses Verifikator 1 -> pertahankan status saat ini
+            $kodeStatusBaru = $pengajuan->status?->kode_status ?? 'DIAJUKAN';
         }
 
         // 2. Ambil id_status dari tabel status pengajuan
@@ -440,8 +453,6 @@ class PengajuanController extends Controller
         $tim = $this->timTerpilih($request->input('id_tim'));
 
         // 3. Update data pengajuan beserta daftar penerimanya, dalam satu transaksi
-        //    supaya pengajuan tidak pernah tersimpan dengan daftar penerima yang
-        //    separuh terhapus.
         DB::transaction(function () use ($request, $pengajuan, $statusTarget, $tim) {
             $penerimaList = collect($request->input('penerima', []))
                 ->filter(fn ($p) => !empty(trim($p['nama_penerima'] ?? '')) && (float) ($p['nominal'] ?? 0) > 0)
@@ -460,33 +471,58 @@ class PengajuanController extends Controller
                 'perihal'           => \Illuminate\Support\Str::limit($request->keterangan, 100, '...'),
                 'keterangan'        => $request->keterangan,
                 'total_nominal'     => $request->total_nominal,
-                'bulan_kegiatan'    => $request->bulan_kegiatan,
                 // Nilai lama dipertahankan bila akun ini sudah tidak punya tim,
                 // supaya data pengajuan lama tidak terhapus saat revisi.
                 'id_tim'            => $tim?->id_tim ?? $pengajuan->id_tim,
                 'tim_pengaju'       => $tim?->nama_tim ?? $pengajuan->tim_pengaju,
                 'nama_penerima'     => $namaPenerima ?: null,
                 'catatan_pengaju'   => $request->catatan_pengaju,
-                'id_status'         => $statusTarget->id_status, // Status dinamis masuk ke sini
+                'id_status'         => $statusTarget->id_status,
             ]);
 
-            // Daftar penerima ditulis ulang, bukan dicocokkan baris per baris:
-            // daftarnya bisa diimpor ulang dari berkas lain sehingga urutan dan
-            // isinya boleh berubah sama sekali.
             $pengajuan->penerima()->delete();
             $this->simpanPenerima($pengajuan, $request->input('penerima', []));
         });
 
-        FonnteService::notifyRole(
-            $targetRole,
-            FonnteService::formatDetail(
+        if ($sedangRevisi && $targetRole) {
+            $pesanRevisi = FonnteService::formatDetail(
                 $pengajuan,
                 'REVISI PENGAJUAN DIKIRIM',
                 "Pengajuan telah direvisi oleh " . auth()->user()->nama_lengkap . " dan dikirim kembali untuk ditinjau ulang."
-            )
-        );
+            );
 
-        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan berhasil diperbaiki dan dikembalikan ke pemeriksa terkait.');
+            if ($targetRole === 'verifikator') {
+                $tahapTujuan = $kodeStatusBaru === 'VERIFIKASI_2' ? 2 : 1;
+                FonnteService::notifyVerifikator($tahapTujuan, $pesanRevisi);
+            } else {
+                FonnteService::notifyRole($targetRole, $pesanRevisi);
+            }
+
+            return redirect()->route('pengajuan.index')->with('success', 'Pengajuan berhasil diperbaiki dan dikembalikan ke pemeriksa terkait.');
+        }
+
+        return redirect()->route('pengajuan.index')->with('success', 'Pengajuan berhasil diperbarui.');
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Hapus Pengajuan (Hanya jika belum diproses Verifikator 1)
+    |--------------------------------------------------------------------------
+    */
+    public function destroy(Pengajuan $pengajuan): RedirectResponse
+    {
+        $pengajuan->load('status');
+        Gate::authorize('delete', $pengajuan);
+
+        $noPengajuan = $pengajuan->no_pengajuan;
+
+        DB::transaction(function () use ($pengajuan) {
+            $pengajuan->penerima()->delete();
+            $pengajuan->forceDelete();
+        });
+
+        return redirect()->route('pengajuan.index')->with('success', "Pengajuan {$noPengajuan} berhasil dihapus.");
     }
 
 
@@ -539,7 +575,7 @@ class PengajuanController extends Controller
     ): string {
         $prefix = "PGJ-{$tanggal}-";
 
-        $latest = Pengajuan::query()
+        $latest = Pengajuan::withTrashed()
             ->where(
                 'no_pengajuan',
                 'like',

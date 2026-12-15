@@ -57,16 +57,24 @@ class FonnteService
         }
     }
 
-    public static function notifyRole($roleNames, $message)
+    public static function notifyRole($roleNames, $message, ?int $urutanVerifikator = null)
     {
         if (! self::aktif()) {
             return;
         }
 
-        $targets = User::getPhonesByRole($roleNames);
+        $targets = User::getPhonesByRole($roleNames, $urutanVerifikator);
         if ($targets) {
             self::send($targets, $message);
         }
+    }
+
+    /**
+     * Kirim notifikasi WhatsApp hanya ke verifikator pada tahap terkait (1 atau 2).
+     */
+    public static function notifyVerifikator(int $tahap, $message): void
+    {
+        self::notifyRole('verifikator', $message, $tahap);
     }
     public static function formatDetail(Pengajuan $pengajuan, string $judul, string $statusTeks, ?string $catatan = null, array $infoTambahan = []): string
     {

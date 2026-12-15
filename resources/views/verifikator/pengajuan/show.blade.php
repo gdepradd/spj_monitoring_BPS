@@ -118,16 +118,6 @@
                         </dd>
                     </div>
 
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-ui-muted">
-                            Bulan Kegiatan
-                        </dt>
-
-                        <dd class="mt-1">
-                            {{ $pengajuan->bulan_kegiatan ? \Carbon\Carbon::parse($pengajuan->bulan_kegiatan)->translatedFormat('F Y') : '-' }}
-                        </dd>
-                    </div>
-
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-medium uppercase text-ui-muted">
                             Penerima Pembayaran

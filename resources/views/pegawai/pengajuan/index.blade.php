@@ -51,6 +51,7 @@
         <thead>
             <tr class="border-b border-ui-border text-xs font-semibold uppercase text-ui-muted">
                 <th class="px-6 py-4">No. Pengajuan</th>
+                <th class="px-6 py-4">Keterangan</th>
                 <th class="px-6 py-4">
                     <a href="{{ $tautanUrut('tanggal_pengajuan') }}" class="inline-flex items-center gap-1 hover:text-ui-text">
                         Tanggal Pengajuan <span class="text-pov-pengajuan">{{ $panahUrut('tanggal_pengajuan') }}</span>
@@ -77,8 +78,11 @@
         <tbody class="divide-y divide-ui-border text-sm">
             @forelse($pengajuan as $item)
             <tr class="hover:bg-ui-page/50 transition">
-                <td class="px-6 py-5 font-medium text-ui-text">
+                <td class="whitespace-nowrap px-6 py-5 font-medium text-ui-text">
                     {{ $item->no_pengajuan }}
+                </td>
+                <td class="min-w-[220px] max-w-md whitespace-normal break-words px-6 py-5 text-ui-text align-top">
+                    {{ $item->keterangan ?? $item->perihal ?? '-' }}
                 </td>
                 <td class="px-6 py-5 text-ui-text">
                     {{ \Carbon\Carbon::parse($item->tanggal_pengajuan)->format('d/m/Y') }}
@@ -147,13 +151,28 @@
                             <a href="{{ route('pengajuan.edit', $item) }}" class="font-medium text-orange-600 hover:underline">
                                 Perbaiki
                             </a>
+                        @elseif(auth()->user()->can('update', $item))
+                            <a href="{{ route('pengajuan.edit', $item) }}" class="font-medium text-amber-600 hover:underline">
+                                Edit
+                            </a>
+                        @endif
+
+                        @if(auth()->user()->can('delete', $item))
+                            <form method="POST" action="{{ route('pengajuan.destroy', $item) }}"
+                                  onsubmit="return confirm('Hapus pengajuan {{ $item->no_pengajuan }}? Tindakan ini tidak dapat dibatalkan.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="font-medium text-red-600 hover:underline">
+                                    Hapus
+                                </button>
+                            </form>
                         @endif
                     </div>
                 </td>
             </tr>
             @empty
             <tr>
-                <td colspan="7" class="px-6 py-8 text-center text-sm text-ui-muted">
+                <td colspan="8" class="px-6 py-8 text-center text-sm text-ui-muted">
                     Tidak ada pengajuan.
                 </td>
             </tr>

@@ -40,6 +40,14 @@
 
         <div class="flex items-center gap-3">
             <x-status-badge :kode="$pengajuan->status?->kode_status" :label="$pengajuan->status?->nama_status" />
+            <form method="POST" action="{{ route('admin.monitoring.destroy', $pengajuan->id_pengajuan) }}"
+                  onsubmit="return confirm('Pindahkan pengajuan {{ $pengajuan->no_pengajuan }} ke Pengajuan Terhapus? Data masih dapat dipulihkan dalam 30 hari sebelum dihapus permanen otomatis.');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="rounded-lg border border-status-rejected/30 bg-status-rejected/10 px-4 py-2 text-sm font-semibold text-status-rejected hover:bg-status-rejected hover:text-white transition">
+                    Hapus Pengajuan
+                </button>
+            </form>
             <a href="{{ route('admin.monitoring.pengajuan') }}" class="rounded-lg border border-ui-border px-4 py-2 text-sm font-medium hover:bg-ui-page">
                 &larr; Kembali
             </a>
@@ -72,10 +80,6 @@
                     <div>
                         <dt class="text-xs font-medium uppercase text-ui-muted">Tim Pengaju</dt>
                         <dd class="mt-1">{{ $pengajuan->tim_pengaju ?? '-' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-ui-muted">Tanggal Kegiatan</dt>
-                        <dd class="mt-1">{{ $tanggal($pengajuan->bulan_kegiatan) }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium uppercase text-ui-muted">Nama Penerima</dt>

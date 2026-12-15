@@ -69,7 +69,10 @@
                 <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ui-card/60">Monitoring</p>
                 <a href="{{ route('admin.monitoring.dashboard') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Dashboard Monitoring</a>
                 <a href="{{ route('admin.monitoring.pengajuan') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Semua Pengajuan</a>
+                <a href="{{ route('admin.monitoring.terhapus') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Pengajuan Terhapus</a>
                 <a href="{{ route('admin.monitoring.aktivitas') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Log Aktivitas</a>
+                <a href="{{ route('admin.monitoring.admin-log') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Log Aktivitas Admin</a>
+                <a href="{{ route('admin.monitoring.profil-log') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Log Perubahan Profil</a>
 
                 <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ui-card/60">Administrasi</p>
                 <a href="{{ route('admin.users.index') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Manajemen User</a>
@@ -103,7 +106,7 @@
             {{-- Menu akun: tersedia untuk semua role, di luar percabangan peran --}}
             @auth
                 <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ui-card/60">Akun</p>
-                <a href="{{ route('password.edit') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Ganti Password</a>
+                <a href="{{ route('password.edit') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Pengaturan Akun</a>
             @endauth
         </nav>
     </aside>

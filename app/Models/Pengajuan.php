@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Pengajuan extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'pengajuan';
     protected $primaryKey = 'id_pengajuan';
@@ -27,7 +29,6 @@ class Pengajuan extends Model
         'id_status',
         'metode_pembayaran',
         'catatan_pengaju',
-        'bulan_kegiatan',
         'tim_pengaju',
         'nama_penerima',
         // PENUH atau PARSIAL, ditentukan Bendahara saat mulai mencairkan.
@@ -37,7 +38,48 @@ class Pengajuan extends Model
     protected $casts = [
         'tanggal_pengajuan' => 'date',
         'total_nominal'     => 'decimal:2',
+        'deleted_at'        => 'datetime',
     ];
+
+    /**
+     * Hapus permanen pengajuan di daftar terhapus yang sudah melewati 30 hari
+     * tanpa dipulihkan, sekaligus mencatat ke Log Aktivitas Admin.
+     */
+    public static function bersihkanKadaluarsa(): int
+    {
+        $kadaluarsa = self::onlyTrashed()
+            ->where('deleted_at', '<', now()->subDays(30))
+            ->get();
+
+        $jumlah = 0;
+
+        foreach ($kadaluarsa as $pengajuan) {
+            DB::transaction(function () use ($pengajuan) {
+                $id = $pengajuan->id_pengajuan;
+                $no = $pengajuan->no_pengajuan;
+                $nominal = 'Rp ' . number_format((float) $pengajuan->total_nominal, 0, ',', '.');
+
+                $pengajuan->penerima()->delete();
+                $pengajuan->verifikasi()->delete();
+                $pengajuan->ppk()->delete();
+                $pengajuan->bendahara()->delete();
+                $pengajuan->ppspm()->delete();
+                $pengajuan->forceDelete();
+
+                AdminLog::create([
+                    'id_admin' => null,
+                    'aksi' => 'HAPUS_PERMANEN',
+                    'id_pengajuan' => $id,
+                    'no_pengajuan' => $no,
+                    'keterangan' => "Dihapus permanen otomatis karena tidak dipulihkan lebih dari 30 hari ({$nominal}).",
+                ]);
+            });
+
+            $jumlah++;
+        }
+
+        return $jumlah;
+    }
 
     public function pemohon(): BelongsTo
     {
@@ -379,7 +421,6 @@ class Pengajuan extends Model
             'dokumen' => array_filter([
                 'No. Pengajuan'  => $this->no_pengajuan,
                 'Tim Pengaju'    => $this->tim_pengaju,
-                'Bulan Kegiatan' => $this->bulan_kegiatan,
                 'Nama Penerima'  => $this->nama_penerima,
                 'Total Nominal'  => 'Rp ' . number_format((float) $this->total_nominal, 0, ',', '.'),
             ]),

@@ -16,7 +16,7 @@
 
             <h3 class="text-base font-semibold mb-1">Informasi Profil</h3>
             <p class="text-sm text-ui-muted mb-5">
-                Nomor HP digunakan untuk menerima notifikasi WhatsApp terkait pengajuan Anda.
+                Username / Nama digunakan saat login, dan Nomor HP digunakan untuk menerima notifikasi WhatsApp.
             </p>
 
             {{-- Pesan sukses --}}
@@ -27,11 +27,7 @@
             @endif
 
             {{-- Identitas akun (read-only) --}}
-            <dl class="mb-5 grid gap-3 border-b border-ui-border pb-5 sm:grid-cols-2">
-                <div>
-                    <dt class="text-xs font-medium uppercase text-ui-muted">Nama</dt>
-                    <dd class="mt-1 font-medium">{{ auth()->user()->nama_lengkap ?? auth()->user()->name ?? '-' }}</dd>
-                </div>
+            <dl class="mb-5 grid gap-3 border-b border-ui-border pb-5 sm:grid-cols-3">
                 <div>
                     <dt class="text-xs font-medium uppercase text-ui-muted">Email</dt>
                     <dd class="mt-1">{{ auth()->user()->email }}</dd>
@@ -41,14 +37,32 @@
                     <dd class="mt-1">{{ auth()->user()->role?->nama_role ?? '-' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-medium uppercase text-ui-muted">Divisi</dt>
-                    <dd class="mt-1">{{ auth()->user()->divisi?->nama_divisi ?? '—' }}</dd>
+                    <dt class="text-xs font-medium uppercase text-ui-muted">Tim</dt>
+                    <dd class="mt-1">{{ auth()->user()->namaTim() ?? '—' }}</dd>
                 </div>
             </dl>
 
             <form method="POST" action="{{ route('profil.update') }}" class="space-y-4">
                 @csrf
                 @method('PUT')
+
+                <div>
+                    <x-input-label for="nama_lengkap" value="Username / Nama Akun" />
+                    <x-text-input
+                        id="nama_lengkap"
+                        name="nama_lengkap"
+                        type="text"
+                        class="mt-1 block w-full"
+                        value="{{ old('nama_lengkap', auth()->user()->nama_lengkap ?? '') }}"
+                        required
+                    />
+                    <p class="mt-1 text-xs text-ui-muted">
+                        Digunakan untuk masuk (login) ke sistem. Setiap perubahan akan tercatat pada log admin.
+                    </p>
+                    @if ($errors->updateProfil->has('nama_lengkap'))
+                        <p class="mt-1 text-sm text-status-rejected">{{ $errors->updateProfil->first('nama_lengkap') }}</p>
+                    @endif
+                </div>
 
                 <div>
                     <x-input-label for="no_hp" value="No. HP / WhatsApp" />
@@ -69,7 +83,7 @@
                 </div>
 
                 <div class="flex items-center gap-3 pt-1">
-                    <x-primary-button>Simpan Nomor HP</x-primary-button>
+                    <x-primary-button>Simpan Perubahan Profil</x-primary-button>
                 </div>
             </form>
         </div>

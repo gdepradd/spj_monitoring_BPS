@@ -104,6 +104,7 @@ Route::middleware(['auth', 'role:pegawai,verifikator,ppk,bendahara,ppspm'])
         Route::get('/{pengajuan}', [PengajuanController::class, 'show'])->name('show');
         Route::get('/{pengajuan}/edit', [PengajuanController::class, 'edit'])->name('edit');
         Route::put('/{pengajuan}', [PengajuanController::class, 'update'])->name('update');
+        Route::delete('/{pengajuan}', [PengajuanController::class, 'destroy'])->name('destroy');
     });
 
 // ADMIN (super admin): monitoring menyeluruh + manajemen user.
@@ -114,8 +115,13 @@ Route::middleware(['auth', 'role:admin'])
     ->group(function () {
         Route::get('/monitoring', [MonitoringController::class, 'dashboard'])->name('monitoring.dashboard');
         Route::get('/monitoring/aktivitas', [MonitoringController::class, 'aktivitas'])->name('monitoring.aktivitas');
+        Route::get('/monitoring/profil-log', [MonitoringController::class, 'profilLog'])->name('monitoring.profil-log');
+        Route::get('/monitoring/admin-log', [MonitoringController::class, 'adminLog'])->name('monitoring.admin-log');
+        Route::get('/monitoring/pengajuan-terhapus', [MonitoringController::class, 'terhapus'])->name('monitoring.terhapus');
+        Route::post('/monitoring/pengajuan/{id}/pulihkan', [MonitoringController::class, 'restore'])->name('monitoring.restore');
         Route::get('/monitoring/pengajuan', [MonitoringController::class, 'pengajuan'])->name('monitoring.pengajuan');
         Route::get('/monitoring/pengajuan/{id}', [MonitoringController::class, 'show'])->name('monitoring.show');
+        Route::delete('/monitoring/pengajuan/{id}', [MonitoringController::class, 'destroy'])->name('monitoring.destroy');
 
         Route::resource('users', UserController::class)->except('show');
         Route::resource('tim', TimController::class)->except('show')->parameters(['tim' => 'tim']);

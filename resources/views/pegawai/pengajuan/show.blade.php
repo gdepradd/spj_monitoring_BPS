@@ -116,41 +116,62 @@
                     </div>
 
 
-                    {{-- Status global pengajuan --}}
-                    <span
-                        @class([
-                            'inline-flex rounded-full border px-3 py-1 text-xs font-semibold',
+                    <div class="flex flex-wrap items-center gap-2">
+                        {{-- Status global pengajuan --}}
+                        <span
+                            @class([
+                                'inline-flex rounded-full border px-3 py-1 text-xs font-semibold',
 
-                            'border-amber-200 bg-amber-100 text-amber-700' =>
-                                in_array($pengajuan->status?->kode_status, [
-                                    'DIAJUKAN',
-                                    'VERIFIKASI_1',
-                                    'VERIFIKASI_2',
-                                    'VERIFIKASI_PPK',
-                                    'DANA_TERTUNDA',
-                                    'MENUNGGU_PENCAIRAN',
-                                    'PROSES_PPK',
-                                    'PROSES_PPSPM',
-                                    'PROSES_KONFIRMASI_BENDAHARA',
-                                ]),
+                                'border-amber-200 bg-amber-100 text-amber-700' =>
+                                    in_array($pengajuan->status?->kode_status, [
+                                        'DIAJUKAN',
+                                        'VERIFIKASI_1',
+                                        'VERIFIKASI_2',
+                                        'VERIFIKASI_PPK',
+                                        'DANA_TERTUNDA',
+                                        'MENUNGGU_PENCAIRAN',
+                                        'PROSES_PPK',
+                                        'PROSES_PPSPM',
+                                        'PROSES_KONFIRMASI_BENDAHARA',
+                                    ]),
 
-                            // Sudah ada uang keluar tapi belum lunas; dibedakan
-                            // dari status "masih menunggu" yang berwarna amber.
-                            'border-sky-200 bg-sky-100 text-sky-700' =>
-                                $pengajuan->status?->kode_status === 'PENCAIRAN_PARSIAL',
+                                // Sudah ada uang keluar tapi belum lunas; dibedakan
+                                // dari status "masih menunggu" yang berwarna amber.
+                                'border-sky-200 bg-sky-100 text-sky-700' =>
+                                    $pengajuan->status?->kode_status === 'PENCAIRAN_PARSIAL',
 
-                            'border-orange-200 bg-orange-100 text-orange-700' =>
-                                $pengajuan->status?->kode_status === 'REVISI',
+                                'border-orange-200 bg-orange-100 text-orange-700' =>
+                                    $pengajuan->status?->kode_status === 'REVISI',
 
-                            'border-red-200 bg-red-100 text-red-700' =>
-                                $pengajuan->status?->kode_status === 'DITOLAK',
+                                'border-red-200 bg-red-100 text-red-700' =>
+                                    $pengajuan->status?->kode_status === 'DITOLAK',
 
-                            'border-green-200 bg-green-100 text-green-700' =>
-                                $pengajuan->status?->kode_status === 'SELESAI',
-                        ])
-                    >
-                        {{ $pengajuan->status?->nama_status ?? '-' }}
-                    </span>
+                                'border-green-200 bg-green-100 text-green-700' =>
+                                    $pengajuan->status?->kode_status === 'SELESAI',
+                            ])
+                        >
+                            {{ $pengajuan->status?->nama_status ?? '-' }}
+                        </span>
+
+                        @if(auth()->user()->can('update', $pengajuan))
+                            <a href="{{ route('pengajuan.edit', $pengajuan) }}"
+                               class="rounded-lg border border-ui-border bg-ui-page px-3 py-1.5 text-xs font-semibold text-pov-pengajuan hover:bg-ui-border/40">
+                                {{ $pengajuan->status?->kode_status === 'REVISI' ? 'Perbaiki Pengajuan' : 'Edit Pengajuan' }}
+                            </a>
+                        @endif
+
+                        @if(auth()->user()->can('delete', $pengajuan))
+                            <form method="POST" action="{{ route('pengajuan.destroy', $pengajuan) }}"
+                                  onsubmit="return confirm('Hapus pengajuan {{ $pengajuan->no_pengajuan }}? Tindakan ini tidak dapat dibatalkan.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="rounded-lg border border-status-rejected/30 bg-status-rejected/10 px-3 py-1.5 text-xs font-semibold text-status-rejected hover:bg-status-rejected hover:text-white transition">
+                                    Hapus
+                                </button>
+                            </form>
+                        @endif
+                    </div>
 
                 </div>
 
@@ -164,15 +185,6 @@
                         </dt>
                         <dd class="mt-1">
                             {{ \Carbon\Carbon::parse($pengajuan->tanggal_pengajuan)->translatedFormat('d F Y') }}
-                        </dd>
-                    </div>
-
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-ui-muted">
-                            Tanggal Kegiatan
-                        </dt>
-                        <dd class="mt-1">
-                            {{ $pengajuan->bulan_kegiatan ? \Carbon\Carbon::parse($pengajuan->bulan_kegiatan)->translatedFormat('d F Y') : '-' }}
                         </dd>
                     </div>
 

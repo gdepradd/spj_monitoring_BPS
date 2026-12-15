@@ -96,12 +96,15 @@ class User extends Authenticatable
     {
         return $this->isRole(...$roles);
     }
-    public static function getPhonesByRole($roleNames)
+    public static function getPhonesByRole($roleNames, ?int $urutanVerifikator = null)
     {
         $roleNames = (array) $roleNames;
 
         return self::whereHas('role', function ($query) use ($roleNames) {
             $query->whereIn('nama_role', $roleNames);
+        })
+        ->when($urutanVerifikator !== null, function ($query) use ($urutanVerifikator) {
+            $query->where('urutan_verifikator', $urutanVerifikator);
         })
         // Akun yang sudah dinonaktifkan tidak lagi menjalankan tugasnya,
         // jadi tidak perlu ikut dikirimi notifikasi.

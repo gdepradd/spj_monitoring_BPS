@@ -46,10 +46,6 @@
                                 <p class="font-medium text-gray-900">{{ \Carbon\Carbon::parse($pengajuan->tanggal_pengajuan)->format('d M Y') }}</p>
                             </div>
                             <div>
-                                <span class="text-xs font-semibold uppercase text-gray-500">Bulan Kegiatan</span>
-                                <p class="font-medium text-gray-900">{{ $pengajuan->bulan_kegiatan ? \Carbon\Carbon::parse($pengajuan->bulan_kegiatan)->translatedFormat('F Y') : '-' }}</p>
-                            </div>
-                            <div>
                                 <span class="text-xs font-semibold uppercase text-gray-500">Metode Pembayaran</span>
                                 <p class="mt-1">
                                     <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-800">
