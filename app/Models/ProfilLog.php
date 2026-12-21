@@ -24,6 +24,7 @@ class ProfilLog extends Model
     public const LABEL_KOLOM = [
         'nama_lengkap' => 'Username / Nama',
         'no_hp' => 'No. HP / WhatsApp',
+        'notifikasi_wa' => 'Notifikasi WhatsApp',
         'email' => 'Email',
         'password' => 'Password',
     ];
@@ -56,8 +57,13 @@ class ProfilLog extends Model
         foreach ($sesudah as $kolom => $nilaiBaru) {
             $nilaiLama = $sebelum[$kolom] ?? null;
 
-            $lamaStr = $nilaiLama === null ? '' : trim((string) $nilaiLama);
-            $baruStr = $nilaiBaru === null ? '' : trim((string) $nilaiBaru);
+            if ($kolom === 'notifikasi_wa') {
+                $lamaStr = $nilaiLama ? 'Aktif' : 'Nonaktif';
+                $baruStr = $nilaiBaru ? 'Aktif' : 'Nonaktif';
+            } else {
+                $lamaStr = $nilaiLama === null ? '' : trim((string) $nilaiLama);
+                $baruStr = $nilaiBaru === null ? '' : trim((string) $nilaiBaru);
+            }
 
             if ($lamaStr === $baruStr) {
                 continue;

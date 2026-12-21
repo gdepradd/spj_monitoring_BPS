@@ -20,6 +20,7 @@ class UpdatePengajuanRequest extends FormRequest
     {
         return array_merge([
             'tanggal_pengajuan' => ['required', 'date'],
+            'no_form_permintaan_bos' => ['required', 'string', 'max:100'],
             'nama_penerima' => ['nullable', 'string', 'max:255'],
             'keterangan' => ['required', 'string', 'max:5000'],
             'total_nominal' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
@@ -29,7 +30,10 @@ class UpdatePengajuanRequest extends FormRequest
 
     public function messages(): array
     {
-        return $this->pesanPenerima();
+        return array_merge([
+            'no_form_permintaan_bos.required' => 'No. Form Permintaan BOS wajib diisi.',
+            'no_form_permintaan_bos.max' => 'No. Form Permintaan BOS maksimal 100 karakter.',
+        ], $this->pesanPenerima());
     }
 
     public function withValidator(\Illuminate\Validation\Validator $validator): void

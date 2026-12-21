@@ -32,6 +32,11 @@
             <input type="hidden" name="arah" value="{{ $arah }}">
 
             <div>
+                <x-input-label for="q" value="Cari Pengajuan" />
+                <input id="q" type="text" name="q" value="{{ request('q') }}" placeholder="No. pengajuan, BOS, keterangan..." class="mt-1 w-64 rounded-lg border-ui-border bg-ui-card text-sm focus:border-pov-pengajuan focus:ring-pov-pengajuan" />
+            </div>
+
+            <div>
                 <x-input-label for="status" value="Filter Status" />
                 <select id="status" name="status" class="mt-1 rounded-lg border-ui-border bg-ui-card text-sm focus:border-pov-pengajuan focus:ring-pov-pengajuan">
                     <option value="">Semua status</option>
@@ -40,7 +45,10 @@
                     @endforeach
                 </select>
             </div>
-            <button class="rounded-lg border border-ui-border bg-ui-card px-4 py-2 text-sm font-medium">Terapkan</button>
+            <button class="rounded-lg bg-pov-pengajuan px-4 py-2 text-sm font-medium text-white hover:opacity-90">Terapkan</button>
+            @if(request()->filled('q') || request()->filled('status'))
+                <a href="{{ route('pengajuan.index', ['urut' => $urut, 'arah' => $arah]) }}" class="rounded-lg border border-ui-border bg-ui-card px-3 py-2 text-sm font-medium text-ui-muted hover:text-ui-text">Reset</a>
+            @endif
         </form>
         <a href="{{ route('pengajuan.create') }}" class="rounded-lg bg-pov-pengajuan px-4 py-2 text-sm font-semibold text-ui-card">+ Ajukan Pembayaran</a>
     </div>
@@ -79,7 +87,10 @@
             @forelse($pengajuan as $item)
             <tr class="hover:bg-ui-page/50 transition">
                 <td class="whitespace-nowrap px-6 py-5 font-medium text-ui-text">
-                    {{ $item->no_pengajuan }}
+                    <p>{{ $item->no_pengajuan }}</p>
+                    @if($item->no_form_permintaan_bos)
+                        <p class="mt-0.5 text-xs font-normal text-ui-muted">BOS: {{ $item->no_form_permintaan_bos }}</p>
+                    @endif
                 </td>
                 <td class="min-w-[220px] max-w-md whitespace-normal break-words px-6 py-5 text-ui-text align-top">
                     {{ $item->keterangan ?? $item->perihal ?? '-' }}

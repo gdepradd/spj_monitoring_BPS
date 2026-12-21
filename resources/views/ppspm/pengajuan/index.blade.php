@@ -28,10 +28,11 @@
     <div class="py-8">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
 
-            {{-- Tabs Navigasi Filter --}}
-            <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-3">
+            {{-- Tabs Navigasi Filter & Pencarian --}}
+            <div class="flex flex-col gap-3 border-b border-gray-200 pb-3">
+                <div class="flex flex-wrap items-center gap-2">
                 {{-- Tab Menunggu Tindakan PPSPM --}}
-                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'menunggu']) }}"
+                <a href="{{ route('ppspm.pengajuan.index', array_filter(['tab' => 'menunggu', 'q' => $q ?? null])) }}"
                     class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'menunggu' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
                     <span>Menunggu Tindakan PPSPM</span>
                     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'menunggu' ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' }}">
@@ -40,7 +41,7 @@
                 </a>
 
                 {{-- Tab Pantau Status KPPN --}}
-                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'kppn']) }}"
+                <a href="{{ route('ppspm.pengajuan.index', array_filter(['tab' => 'kppn', 'q' => $q ?? null])) }}"
                     class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'kppn' ? 'bg-blue-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
                     <span class="flex items-center gap-1.5">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -55,7 +56,7 @@
                 </a>
 
                 {{-- Tab Diminta Revisi --}}
-                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'revisi']) }}"
+                <a href="{{ route('ppspm.pengajuan.index', array_filter(['tab' => 'revisi', 'q' => $q ?? null])) }}"
                     class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'revisi' ? 'bg-amber-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
                     <span>Diminta Revisi</span>
                     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'revisi' ? 'bg-amber-800 text-white' : 'bg-amber-100 text-amber-700' }}">
@@ -64,7 +65,7 @@
                 </a>
 
                 {{-- Tab Disetujui / Selesai --}}
-                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'selesai']) }}"
+                <a href="{{ route('ppspm.pengajuan.index', array_filter(['tab' => 'selesai', 'q' => $q ?? null])) }}"
                     class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'selesai' ? 'bg-emerald-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
                     <span>Disetujui / Selesai</span>
                     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'selesai' ? 'bg-emerald-800 text-white' : 'bg-emerald-100 text-emerald-700' }}">
@@ -73,10 +74,20 @@
                 </a>
 
                 {{-- Tab Semua --}}
-                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'semua']) }}"
+                <a href="{{ route('ppspm.pengajuan.index', array_filter(['tab' => 'semua', 'q' => $q ?? null])) }}"
                     class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'semua' ? 'bg-gray-800 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
                     <span>Semua Pengajuan</span>
                 </a>
+                </div>
+
+                <form method="GET" action="{{ route('ppspm.pengajuan.index') }}" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
+                    <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Cari no. pengajuan, BOS, pemohon, tim..." class="w-72 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-800 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                    <button type="submit" class="rounded-lg bg-purple-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-purple-700">Cari</button>
+                    @if(!empty($q))
+                        <a href="{{ route('ppspm.pengajuan.index', ['tab' => $tab]) }}" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
+                    @endif
+                </form>
             </div>
 
             {{-- Ringkasan Tab Aktif --}}
@@ -172,6 +183,11 @@
                                             <p class="font-semibold text-gray-900">
                                                 {{ $item->no_pengajuan }}
                                             </p>
+                                            @if($item->no_form_permintaan_bos)
+                                                <p class="text-xs font-medium text-emerald-700 mt-0.5">
+                                                    BOS: {{ $item->no_form_permintaan_bos }}
+                                                </p>
+                                            @endif
                                             <p class="text-xs text-gray-500 mt-0.5">
                                                 {{ \Carbon\Carbon::parse($item->tanggal_pengajuan)->format('d M Y') }}
                                             </p>

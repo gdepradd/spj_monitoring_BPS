@@ -7,6 +7,16 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-gray-600">Cari pengajuan berdasarkan nomor pengajuan, No. Form Permintaan BOS, pemohon, tim, atau keterangan.</p>
+                <form method="GET" action="{{ route('bendahara.pengajuan.index') }}" class="flex flex-wrap items-center gap-2">
+                    <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Cari no. pengajuan, BOS, pemohon..." class="w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Cari</button>
+                    @if(!empty($q))
+                        <a href="{{ route('bendahara.pengajuan.index') }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
+                    @endif
+                </form>
+            </div>
             
             <!-- SECTION 1: PERLU DIAJUKAN (PILIH METODE) -->
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 border-l-4 border-yellow-500">
@@ -23,7 +33,12 @@
                     <tbody>
                         @forelse($perluDiajukan as $item)
                         <tr>
-                            <td class="py-2 border-b">{{ $item->no_pengajuan }}</td>
+                            <td class="py-2 border-b">
+                                <p class="font-medium">{{ $item->no_pengajuan }}</p>
+                                @if($item->no_form_permintaan_bos)
+                                    <p class="text-xs text-emerald-700">BOS: {{ $item->no_form_permintaan_bos }}</p>
+                                @endif
+                            </td>
                             <td class="py-2 border-b">{{ $item->user->nama_lengkap ?? $item->user->name ?? '-' }}</td>
                             <td class="py-2 border-b">Rp {{ number_format($item->total_nominal, 0, ',', '.') }}</td>
                             <td class="py-2 border-b">
@@ -54,7 +69,12 @@
                     <tbody>
                         @forelse($perluDikonfirmasi as $item)
                         <tr>
-                            <td class="py-2 border-b">{{ $item->no_pengajuan }}</td>
+                            <td class="py-2 border-b">
+                                <p class="font-medium">{{ $item->no_pengajuan }}</p>
+                                @if($item->no_form_permintaan_bos)
+                                    <p class="text-xs text-emerald-700">BOS: {{ $item->no_form_permintaan_bos }}</p>
+                                @endif
+                            </td>
                             <td class="py-2 border-b">{{ $item->user->nama_lengkap ?? $item->user->name ?? '-' }}</td>
                             <td class="py-2 border-b"><span class="bg-gray-200 px-2 py-1 rounded text-sm">{{ $item->metode_pembayaran }}</span></td>
                             <td class="py-2 border-b">
@@ -95,7 +115,12 @@
                         <tbody>
                             @forelse($pencairanParsial as $item)
                             <tr>
-                                <td class="py-2 border-b">{{ $item->no_pengajuan }}</td>
+                                <td class="py-2 border-b">
+                                    <p class="font-medium">{{ $item->no_pengajuan }}</p>
+                                    @if($item->no_form_permintaan_bos)
+                                        <p class="text-xs text-emerald-700">BOS: {{ $item->no_form_permintaan_bos }}</p>
+                                    @endif
+                                </td>
                                 <td class="py-2 border-b">{{ $item->user->nama_lengkap ?? $item->user->name ?? '-' }}</td>
                                 <td class="py-2 border-b"><span class="bg-gray-200 px-2 py-1 rounded text-xs">{{ $item->metode_label }}</span></td>
                                 <td class="py-2 border-b text-right">Rp {{ number_format((float) $item->total_nominal, 0, ',', '.') }}</td>

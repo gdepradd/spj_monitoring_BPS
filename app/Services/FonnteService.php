@@ -51,7 +51,12 @@ class FonnteService
             return;
         }
 
-        $noHp = $pengajuan->user->no_hp ?? null;
+        $pemohon = $pengajuan->user;
+        if (! $pemohon || ! $pemohon->status_aktif || ! $pemohon->notifikasi_wa) {
+            return;
+        }
+
+        $noHp = $pemohon->no_hp ?? null;
         if ($noHp) {
             self::send($noHp, $message);
         }

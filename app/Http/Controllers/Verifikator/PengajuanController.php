@@ -18,9 +18,11 @@ class PengajuanController extends Controller
         $this->verifikasiService = $verifikasiService;
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $urutan = (int) auth()->user()->urutan_verifikator;
+        $q = trim((string) $request->query('q', ''));
+        $urut = $request->query('urut', 'terbaru') === 'terlama' ? 'terlama' : 'terbaru';
 
         $query = Pengajuan::with(['pemohon', 'status']);
 
@@ -30,9 +32,24 @@ class PengajuanController extends Controller
             $query->whereHas('status', fn ($q) => $q->where('kode_status', 'VERIFIKASI_2'));
         }
 
-        $pengajuan = $query->get();
+        if ($q !== '') {
+            $like = '%' . $q . '%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('keterangan', 'like', $like)
+                    ->orWhere('perihal', 'like', $like)
+                    ->orWhere('no_pengajuan', 'like', $like)
+                    ->orWhere('tim_pengaju', 'like', $like)
+                    ->orWhereHas('pemohon', fn ($u) => $u->where('nama_lengkap', 'like', $like));
+            });
+        }
 
-        return view('verifikator.pengajuan.index', compact('pengajuan'));
+        $arah = $urut === 'terlama' ? 'asc' : 'desc';
+        $pengajuan = $query
+            ->orderBy('tanggal_pengajuan', $arah)
+            ->orderBy('id_pengajuan', $arah)
+            ->get();
+
+        return view('verifikator.pengajuan.index', compact('pengajuan', 'q', 'urut'));
     }
 
     public function show($id)
@@ -143,8 +160,11 @@ class PengajuanController extends Controller
     public function riwayat(Request $request)
     {
         $status = strtolower((string) $request->query('status', ''));
+        $q = trim((string) $request->query('q', ''));
+        $urutan = (int) (auth()->user()->urutan_verifikator ?? 1);
 
-        $baseQuery = Verifikasi::where('id_verifikator', auth()->id());
+        $baseQuery = Verifikasi::where('tahap', $urutan)
+            ->whereHas('pengajuan', fn ($p) => $p->cari($q));
 
         $countSemua = (clone $baseQuery)->count();
         $countAcc = (clone $baseQuery)->where('id_status_verifikasi', \App\Models\StatusVerifikasi::ACC)->count();
@@ -157,7 +177,10 @@ class PengajuanController extends Controller
             'pengajuan.penerima',
             'pengajuan.tim',
             'statusVerifikasi',
-        ])->where('id_verifikator', auth()->id());
+            'verifikator',
+        ])
+        ->where('tahap', $urutan)
+        ->whereHas('pengajuan', fn ($p) => $p->cari($q));
 
         if ($status === 'acc') {
             $query->where('id_status_verifikasi', \App\Models\StatusVerifikasi::ACC);
@@ -172,6 +195,7 @@ class PengajuanController extends Controller
         return view('verifikator.riwayat', compact(
             'riwayat',
             'status',
+            'q',
             'countSemua',
             'countAcc',
             'countRevisi',

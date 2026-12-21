@@ -41,6 +41,10 @@
                                 <p class="font-medium text-gray-900">{{ $pengajuan->user->email ?? '-' }}</p>
                             </div>
                             <div>
+                                <span class="text-xs font-semibold uppercase text-gray-500">No. Form Permintaan BOS</span>
+                                <p class="font-bold text-gray-900">{{ $pengajuan->no_form_permintaan_bos ?? '-' }}</p>
+                            </div>
+                            <div>
                                 <span class="text-xs font-semibold uppercase text-gray-500">Tim Pengaju</span>
                                 <p class="font-bold text-purple-700">{{ $pengajuan->tim_pengaju ?? '-' }}</p>
                             </div>
@@ -61,6 +65,11 @@
                         <div>
                             <span class="text-xs font-semibold uppercase text-gray-500">Penerima Pembayaran</span>
                             <p class="font-semibold text-gray-900 mt-0.5">{{ $pengajuan->nama_penerima ?? '-' }}</p>
+                        </div>
+
+                        <div>
+                            <span class="text-xs font-semibold uppercase text-gray-500">Keterangan Pengajuan</span>
+                            <p class="text-sm text-gray-800 mt-0.5 whitespace-pre-line">{{ $pengajuan->keterangan ?? '-' }}</p>
                         </div>
 
                         {{-- Daftar Penerima --}}

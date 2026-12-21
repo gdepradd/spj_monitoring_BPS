@@ -53,8 +53,9 @@ class PpkController extends Controller
     public function index(Request $request)
     {
         $tab = $request->query('tab', 'semua');
+        $q = trim((string) $request->query('q', ''));
 
-        $query = Pengajuan::with(['user', 'status', 'bendahara']);
+        $query = Pengajuan::with(['user', 'status', 'bendahara'])->cari($q);
 
         if ($tab === 'verifikasi_dana') {
             $query->whereHas('status', fn ($q) => $q->where('kode_status', 'VERIFIKASI_PPK'));
@@ -76,6 +77,7 @@ class PpkController extends Controller
         return view('ppk.pengajuan.index', compact(
             'pengajuan',
             'tab',
+            'q',
             'countVerifikasiDana',
             'countDanaTertunda',
             'countMenungguSpp',
@@ -245,13 +247,16 @@ class PpkController extends Controller
         return $this->setujuiSpp($request, $id);
     }
 
-    public function riwayat()
+    public function riwayat(Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
         $riwayat = Ppk::where('id_user', auth()->id())
             ->with(['pengajuan.user', 'pengajuan.status', 'pengajuan.bendahara'])
+            ->whereHas('pengajuan', fn ($p) => $p->cari($q))
             ->orderByDesc('id_ppk')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('ppk.riwayat', compact('riwayat'));
+        return view('ppk.riwayat', compact('riwayat', 'q'));
     }
 }

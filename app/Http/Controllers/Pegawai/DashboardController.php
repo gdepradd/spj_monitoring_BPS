@@ -7,13 +7,15 @@ use App\Models\Pengajuan;
 use App\Models\StatusPengajuan;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $userId = Auth::id();
+        $qTim = trim((string) $request->query('q_tim', ''));
 
         $statusCounts = StatusPengajuan::query()
             ->orderBy('urutan')
@@ -47,7 +49,7 @@ class DashboardController extends Controller
             })
             ->count();
 
-        [$timSaya, $pengajuanTim] = $this->pengajuanSatuTim(Auth::user());
+        [$timSaya, $pengajuanTim] = $this->pengajuanSatuTim(Auth::user(), $qTim);
 
         return view('pegawai.dashboard', compact(
             'statusCounts',
@@ -56,7 +58,8 @@ class DashboardController extends Controller
             'revisi',
             'selesai',
             'timSaya',
-            'pengajuanTim'
+            'pengajuanTim',
+            'qTim'
         ));
     }
 
@@ -75,7 +78,7 @@ class DashboardController extends Controller
      *
      * @return array{0: \Illuminate\Database\Eloquent\Collection, 1: \Illuminate\Support\Collection}
      */
-    private function pengajuanSatuTim(User $user): array
+    private function pengajuanSatuTim(User $user, string $qTim = ''): array
     {
         $user->loadMissing('tim');
         $idTim = $user->idTim();
@@ -88,8 +91,20 @@ class DashboardController extends Controller
             ->with(['user:id_user,nama_lengkap', 'status', 'tim:id_tim,nama_tim'])
             ->whereIn('id_tim', $idTim)
             ->where('id_user', '!=', $user->id_user)
+            ->when($qTim !== '', function ($query) use ($qTim) {
+                $like = '%' . $qTim . '%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('no_pengajuan', 'like', $like)
+                        ->orWhere('no_form_permintaan_bos', 'like', $like)
+                        ->orWhere('perihal', 'like', $like)
+                        ->orWhere('keterangan', 'like', $like)
+                        ->orWhere('tim_pengaju', 'like', $like)
+                        ->orWhereHas('user', fn ($u) => $u->where('nama_lengkap', 'like', $like))
+                        ->orWhereHas('tim', fn ($t) => $t->where('nama_tim', 'like', $like));
+                });
+            })
             ->orderByDesc('id_pengajuan')
-            ->limit(10)
+            ->when($qTim === '', fn ($q) => $q->limit(10), fn ($q) => $q->limit(50))
             ->get();
 
         return [$user->tim, $pengajuan];

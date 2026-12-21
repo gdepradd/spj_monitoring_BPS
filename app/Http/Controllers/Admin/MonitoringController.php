@@ -138,13 +138,7 @@ class MonitoringController extends Controller
             ->withCount(['verifikasi', 'bendahara', 'ppk', 'ppspm']);
 
         if ($cari = $filter['q'] ?? null) {
-            $query->where(function ($q) use ($cari) {
-                $q->where('no_pengajuan', 'like', "%{$cari}%")
-                    ->orWhere('nama_penerima', 'like', "%{$cari}%")
-                    ->orWhere('tim_pengaju', 'like', "%{$cari}%")
-                    ->orWhere('keterangan', 'like', "%{$cari}%")
-                    ->orWhereHas('user', fn ($u) => $u->where('nama_lengkap', 'like', "%{$cari}%"));
-            });
+            $query->cari($cari);
         }
 
         if ($status = $filter['status'] ?? null) {
@@ -349,7 +343,7 @@ class MonitoringController extends Controller
     {
         $filter = $request->validate([
             'user_id' => ['nullable', 'integer', 'exists:users,id_user'],
-            'kolom' => ['nullable', 'string', 'in:nama_lengkap,no_hp,email,password'],
+            'kolom' => ['nullable', 'string', 'in:nama_lengkap,no_hp,notifikasi_wa,email,password'],
             'dari' => ['nullable', 'date'],
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
         ]);

@@ -181,6 +181,15 @@
 
                     <div>
                         <dt class="text-xs font-medium uppercase text-ui-muted">
+                            No. Form Permintaan BOS
+                        </dt>
+                        <dd class="mt-1 font-medium text-ui-text">
+                            {{ $pengajuan->no_form_permintaan_bos ?? '-' }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-xs font-medium uppercase text-ui-muted">
                             Tanggal Pengajuan
                         </dt>
                         <dd class="mt-1">

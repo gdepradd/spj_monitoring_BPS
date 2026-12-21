@@ -82,6 +82,20 @@
                     @endif
                 </div>
 
+                <div class="rounded-lg border border-ui-border bg-ui-page/60 p-3.5">
+                    <label class="flex cursor-pointer items-center justify-between gap-4">
+                        <div>
+                            <span class="text-sm font-semibold text-ui-text">Aktifkan Notifikasi WhatsApp</span>
+                            <p class="mt-0.5 text-xs text-ui-muted">
+                                Jika dimatikan, Anda tidak akan menerima pesan WhatsApp terkait pengajuan hingga diaktifkan kembali.
+                            </p>
+                        </div>
+                        <input type="checkbox" name="notifikasi_wa" value="1"
+                               @checked(old('notifikasi_wa', auth()->user()->notifikasi_wa ?? true))
+                               class="h-5 w-5 rounded border-ui-border text-pov-pengajuan focus:ring-pov-pengajuan">
+                    </label>
+                </div>
+
                 <div class="flex items-center gap-3 pt-1">
                     <x-primary-button>Simpan Perubahan Profil</x-primary-button>
                 </div>

@@ -84,7 +84,10 @@
         @if(isset($user))<p class="mt-1 text-xs text-ui-muted">Kosongkan jika password tidak diubah.</p>@endif
         @error('password')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
     </div>
-    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="status_aktif" value="1" @checked(old('status_aktif', $user->status_aktif ?? true)) class="rounded border-ui-border text-pov-pengajuan focus:ring-pov-pengajuan"> Akun aktif</label>
+    <div class="flex flex-wrap gap-6">
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="status_aktif" value="1" @checked(old('status_aktif', $user->status_aktif ?? true)) class="rounded border-ui-border text-pov-pengajuan focus:ring-pov-pengajuan"> Akun aktif</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notifikasi_wa" value="1" @checked(old('notifikasi_wa', $user->notifikasi_wa ?? true)) class="rounded border-ui-border text-pov-pengajuan focus:ring-pov-pengajuan"> Aktifkan Notifikasi WhatsApp</label>
+    </div>
 
             <div class="flex gap-3"><x-primary-button>Simpan Perubahan</x-primary-button><a href="{{ route('admin.users.index') }}" class="rounded-lg border border-ui-border px-4 py-2 text-sm">Batal</a></div>
         </form>

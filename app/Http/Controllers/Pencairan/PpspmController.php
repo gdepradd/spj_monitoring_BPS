@@ -56,6 +56,7 @@ class PpspmController extends Controller
     public function index(Request $request)
     {
         $tab = $request->query('tab', 'menunggu');
+        $q = trim((string) $request->query('q', ''));
 
         $idProsesPpspm = StatusPengajuan::where('kode_status', 'PROSES_PPSPM')->value('id_status');
         $idProsesKppn  = StatusPengajuan::where('kode_status', 'PROSES_KPPN')->value('id_status');
@@ -71,7 +72,7 @@ class PpspmController extends Controller
             ->whereHas('ppspm', fn ($q) => $q->where('id_status', StatusPencairan::REVISI))
             ->count();
 
-        $query = Pengajuan::with(['user', 'status', 'bendahara', 'ppk', 'ppspm']);
+        $query = Pengajuan::with(['user', 'status', 'bendahara', 'ppk', 'ppspm'])->cari($q);
 
         if ($tab === 'kppn') {
             $query->where('id_status', $idProsesKppn);
@@ -79,8 +80,10 @@ class PpspmController extends Controller
             $query->where('id_status', $idRevisi)
                 ->whereHas('ppspm', fn ($q) => $q->where('id_status', StatusPencairan::REVISI));
         } elseif ($tab === 'selesai' || $tab === 'acc') {
-            $query->where('id_status', $idSelesai)
-                ->orWhereHas('ppspm', fn ($q) => $q->where('id_status', StatusPencairan::ACC));
+            $query->where(function ($sub) use ($idSelesai) {
+                $sub->where('id_status', $idSelesai)
+                    ->orWhereHas('ppspm', fn ($q) => $q->where('id_status', StatusPencairan::ACC));
+            });
         } elseif ($tab === 'semua') {
             $query->where(function ($q) use ($idProsesPpspm, $idProsesKppn, $idRevisi, $idSelesai) {
                 $q->whereIn('id_status', array_filter([$idProsesPpspm, $idProsesKppn]))
@@ -97,6 +100,7 @@ class PpspmController extends Controller
         return view('ppspm.pengajuan.index', compact(
             'pengajuan',
             'tab',
+            'q',
             'countMenunggu',
             'countKppn',
             'countAcc',
@@ -206,13 +210,16 @@ class PpspmController extends Controller
         return $this->keputusan($request, $id);
     }
 
-    public function riwayat()
+    public function riwayat(Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
         $riwayat = Ppspm::where('id_user', auth()->id())
             ->with(['pengajuan.user', 'pengajuan.status'])
+            ->whereHas('pengajuan', fn ($p) => $p->cari($q))
             ->orderByDesc('id_ppspm')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('ppspm.riwayat', compact('riwayat'));
+        return view('ppspm.riwayat', compact('riwayat', 'q'));
     }
 }

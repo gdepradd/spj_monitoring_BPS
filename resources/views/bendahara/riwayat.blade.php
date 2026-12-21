@@ -10,11 +10,21 @@
         ];
     @endphp
 
-    <div class="mb-5">
-        <h2 class="text-2xl font-bold">Riwayat Proses Bendahara</h2>
-        <p class="mt-1 text-sm text-ui-muted">
-            Satu baris per nomor pengajuan. Klik Detail untuk melihat seluruh tahapan dari verifikasi hingga pencairan.
-        </p>
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <h2 class="text-2xl font-bold">Riwayat Proses Bendahara</h2>
+            <p class="mt-1 text-sm text-ui-muted">
+                Satu baris per nomor pengajuan. Klik Detail untuk melihat seluruh tahapan dari verifikasi hingga pencairan.
+            </p>
+        </div>
+
+        <form method="GET" action="{{ route('bendahara.riwayat') }}" class="flex flex-wrap items-center gap-2">
+            <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Cari no. pengajuan, BOS, pemohon..." class="w-64 rounded-lg border border-ui-border bg-ui-card px-3 py-1.5 text-sm text-ui-text focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+            <button type="submit" class="rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-gray-800">Cari</button>
+            @if(!empty($q))
+                <a href="{{ route('bendahara.riwayat') }}" class="rounded-lg border border-ui-border bg-ui-card px-3 py-1.5 text-xs font-semibold text-ui-muted hover:text-ui-text">Reset</a>
+            @endif
+        </form>
     </div>
 
     <div class="overflow-hidden rounded-xl border border-ui-border bg-ui-card">

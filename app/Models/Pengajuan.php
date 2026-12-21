@@ -18,6 +18,7 @@ class Pengajuan extends Model
     
     protected $fillable = [
         'no_pengajuan',
+        'no_form_permintaan_bos',
         'id_user',
         // Tim yang mengajukan. Dipilih pengaju bila ia tergabung di beberapa tim.
         'id_tim',
@@ -306,6 +307,48 @@ class Pengajuan extends Model
     }
 
     /**
+     * Scope pencarian umum untuk seluruh daftar dan riwayat pengajuan.
+     */
+    public function scopeCari($query, ?string $keyword)
+    {
+        $keyword = trim((string) $keyword);
+        if ($keyword === '') {
+            return $query;
+        }
+
+        $like = '%' . $keyword . '%';
+
+        return $query->where(function ($sub) use ($like) {
+            $sub->where('no_pengajuan', 'like', $like)
+                ->orWhere('no_form_permintaan_bos', 'like', $like)
+                ->orWhere('perihal', 'like', $like)
+                ->orWhere('keterangan', 'like', $like)
+                ->orWhere('tim_pengaju', 'like', $like)
+                ->orWhere('nama_penerima', 'like', $like)
+                ->orWhereHas('user', fn ($u) => $u->where('nama_lengkap', 'like', $like));
+        });
+    }
+
+    /**
+     * Cek apakah pengajuan saat ini sedang menunggu verifikasi dari user verifikator tertentu.
+     */
+    public function dapatDiverifikasiOleh(?User $user): bool
+    {
+        if (! $user || ! $user->isRole('verifikator')) {
+            return false;
+        }
+
+        $urutan = (int) ($user->urutan_verifikator ?? 1);
+        $kode = $this->status?->kode_status;
+
+        return match ($urutan) {
+            1 => in_array($kode, ['DIAJUKAN', 'VERIFIKASI_1'], true),
+            2 => $kode === 'VERIFIKASI_2',
+            default => false,
+        };
+    }
+
+    /**
      * Label metode pembayaran yang dipakai bersama oleh seluruh role.
      */
     public function getMetodeLabelAttribute(): string
@@ -419,10 +462,11 @@ class Pengajuan extends Model
             'catatan' => $this->catatan_pengaju,
             'status'  => 'Selesai',
             'dokumen' => array_filter([
-                'No. Pengajuan'  => $this->no_pengajuan,
-                'Tim Pengaju'    => $this->tim_pengaju,
-                'Nama Penerima'  => $this->nama_penerima,
-                'Total Nominal'  => 'Rp ' . number_format((float) $this->total_nominal, 0, ',', '.'),
+                'No. Pengajuan'            => $this->no_pengajuan,
+                'No. Form Permintaan BOS'  => $this->no_form_permintaan_bos,
+                'Tim Pengaju'              => $this->tim_pengaju,
+                'Nama Penerima'            => $this->nama_penerima,
+                'Total Nominal'            => 'Rp ' . number_format((float) $this->total_nominal, 0, ',', '.'),
             ]),
         ]);
 

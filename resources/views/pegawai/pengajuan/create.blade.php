@@ -18,6 +18,12 @@
                 <input type="text" value="{{ \Carbon\Carbon::now()->format('d/m/y') }}" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 shadow-sm cursor-not-allowed" disabled>
                 <input type="hidden" name="tanggal_pengajuan" value="{{ \Carbon\Carbon::now()->format('Y-m-d') }}">
             </div>
+
+            <div>
+                <x-input-label for="no_form_permintaan_bos" value="No. Form Permintaan BOS *" />
+                <x-text-input id="no_form_permintaan_bos" name="no_form_permintaan_bos" type="text" value="{{ old('no_form_permintaan_bos') }}" placeholder="CONTOH : 123456" required />
+                @error('no_form_permintaan_bos')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
+            </div>
             {{-- Tim pengaju. Semua pengajuan wajib atas nama Tim Kerja --}}
             @if($timPengaju->count() === 1)
                 <div class="mb-4">

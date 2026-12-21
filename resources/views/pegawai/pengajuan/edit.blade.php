@@ -27,6 +27,12 @@
                 @error('tanggal_pengajuan')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
             </div>
 
+            <div>
+                <x-input-label for="no_form_permintaan_bos" value="No. Form Permintaan BOS *" />
+                <x-text-input id="no_form_permintaan_bos" name="no_form_permintaan_bos" type="text" value="{{ old('no_form_permintaan_bos', $pengajuan->no_form_permintaan_bos) }}" placeholder="CONTOH : 123456" required />
+                @error('no_form_permintaan_bos')<p class="mt-1 text-sm text-status-rejected">{{ $message }}</p>@enderror
+            </div>
+
             {{-- Tim pengaju. Satu orang bisa tergabung di beberapa tim, jadi tim
                  bisa diganti saat merevisi. Bila akun sudah tidak punya tim,
                  nilai lama pengajuan tetap dipertahankan di sisi server dan

@@ -78,6 +78,10 @@
                         </dd>
                     </div>
                     <div>
+                        <dt class="text-xs font-medium uppercase text-ui-muted">No. Form Permintaan BOS</dt>
+                        <dd class="mt-1 font-medium">{{ $pengajuan->no_form_permintaan_bos ?? '-' }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-xs font-medium uppercase text-ui-muted">Tim Pengaju</dt>
                         <dd class="mt-1">{{ $pengajuan->tim_pengaju ?? '-' }}</dd>
                     </div>

@@ -62,6 +62,10 @@ class PengajuanController extends Controller
             );
         }
 
+        if ($cari = trim((string) request('q', ''))) {
+            $query->cari($cari);
+        }
+
         if ($urut === 'tanggal_selesai') {
             $this->urutkanTanggalSelesai($query, $arah);
         } else {
@@ -231,6 +235,7 @@ class PengajuanController extends Controller
                 'no_pengajuan' => $this->generateNoPengajuan(
                     \Carbon\Carbon::parse($request->tanggal_pengajuan)->format('Ymd')
                 ),
+                'no_form_permintaan_bos' => trim((string) $request->no_form_permintaan_bos),
                 'id_user' => $pengaju->id_user,
                 'tanggal_pengajuan' => $request->tanggal_pengajuan,
                 'perihal' => \Illuminate\Support\Str::limit($request->keterangan, 100, '...'),
@@ -468,7 +473,8 @@ class PengajuanController extends Controller
             }
 
             $pengajuan->update([
-                'perihal'           => \Illuminate\Support\Str::limit($request->keterangan, 100, '...'),
+                'no_form_permintaan_bos' => trim((string) $request->no_form_permintaan_bos),
+                'perihal'                => \Illuminate\Support\Str::limit($request->keterangan, 100, '...'),
                 'keterangan'        => $request->keterangan,
                 'total_nominal'     => $request->total_nominal,
                 // Nilai lama dipertahankan bila akun ini sudah tidak punya tim,

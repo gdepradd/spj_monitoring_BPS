@@ -32,6 +32,7 @@ class User extends Authenticatable
         'status_aktif',
         'urutan_verifikator',
         'no_hp',
+        'notifikasi_wa',
     ];
 
     protected $hidden = [
@@ -40,6 +41,7 @@ class User extends Authenticatable
 
     protected $casts = [
         'status_aktif' => 'boolean',
+        'notifikasi_wa' => 'boolean',
         'password' => 'hashed',
     ];
 
@@ -106,9 +108,9 @@ class User extends Authenticatable
         ->when($urutanVerifikator !== null, function ($query) use ($urutanVerifikator) {
             $query->where('urutan_verifikator', $urutanVerifikator);
         })
-        // Akun yang sudah dinonaktifkan tidak lagi menjalankan tugasnya,
-        // jadi tidak perlu ikut dikirimi notifikasi.
+        // Akun yang sudah dinonaktifkan atau mematikan notifikasi WA tidak dikirimi notifikasi.
         ->where('status_aktif', true)
+        ->where('notifikasi_wa', true)
         ->whereNotNull('no_hp')
         ->where('no_hp', '!=', '')
         ->pluck('no_hp')

@@ -19,22 +19,25 @@ class StorePengajuanRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'tanggal_pengajuan' => ['required', 'date'],
-            'nama_penerima'     => ['nullable', 'string', 'max:255'],
-            'keterangan'        => ['required', 'string'],
-            'total_nominal'     => ['required', 'numeric', 'min:0'],
-            'catatan_pengaju'   => ['nullable', 'string'],
+            'tanggal_pengajuan'      => ['required', 'date'],
+            'no_form_permintaan_bos' => ['required', 'string', 'max:100'],
+            'nama_penerima'          => ['nullable', 'string', 'max:255'],
+            'keterangan'             => ['required', 'string'],
+            'total_nominal'          => ['required', 'numeric', 'min:0'],
+            'catatan_pengaju'        => ['nullable', 'string'],
         ], $this->aturanTim(), $this->aturanPenerima());
     }
 
     public function messages(): array
     {
         return array_merge([
-            'tanggal_pengajuan.required' => 'Tanggal pengajuan wajib diisi.',
-            'perihal.required' => 'Perihal wajib diisi.',
-            'keterangan.required' => 'Ringkasan/keterangan SPJ wajib diisi.',
-            'total_nominal.required' => 'Total nominal wajib diisi.',
-            'total_nominal.numeric' => 'Total nominal harus berupa angka.',
+            'tanggal_pengajuan.required'      => 'Tanggal pengajuan wajib diisi.',
+            'no_form_permintaan_bos.required' => 'No. Form Permintaan BOS wajib diisi.',
+            'no_form_permintaan_bos.max'      => 'No. Form Permintaan BOS maksimal 100 karakter.',
+            'perihal.required'                => 'Perihal wajib diisi.',
+            'keterangan.required'             => 'Ringkasan/keterangan SPJ wajib diisi.',
+            'total_nominal.required'          => 'Total nominal wajib diisi.',
+            'total_nominal.numeric'           => 'Total nominal harus berupa angka.',
         ], $this->pesanPenerima());
     }
 

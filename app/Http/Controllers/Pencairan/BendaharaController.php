@@ -79,19 +79,22 @@ class BendaharaController extends Controller
         ));
     }
 
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
         $idMenunggu = StatusPengajuan::where('kode_status', 'MENUNGGU_PENCAIRAN')->value('id_status');
         $idKonfirmasi = StatusPengajuan::where('kode_status', 'PROSES_KONFIRMASI_BENDAHARA')->value('id_status');
 
         // Pisahkan menjadi dua variabel untuk 2 tab/section di antarmuka
         $perluDiajukan = Pengajuan::with(['user', 'status'])
             ->where('id_status', $idMenunggu)
+            ->cari($q)
             ->orderBy('tanggal_pengajuan')
             ->get();
 
         $perluDikonfirmasi = Pengajuan::with(['user', 'status'])
             ->where('id_status', $idKonfirmasi)
+            ->cari($q)
             ->orderBy('tanggal_pengajuan')
             ->get();
 
@@ -100,10 +103,11 @@ class BendaharaController extends Controller
 
         $pencairanParsial = Pengajuan::with(['user', 'status', 'bendahara'])
             ->where('id_status', $idParsial)
+            ->cari($q)
             ->orderBy('tanggal_pengajuan')
             ->get();
 
-        return view('bendahara.pengajuan.index', compact('perluDiajukan', 'perluDikonfirmasi', 'pencairanParsial'));
+        return view('bendahara.pengajuan.index', compact('perluDiajukan', 'perluDikonfirmasi', 'pencairanParsial', 'q'));
     }
 
     public function show($id)
@@ -392,17 +396,20 @@ class BendaharaController extends Controller
      * sama muncul berulang. Di sini satu baris mewakili satu nomor pengajuan,
      * dengan ringkasan seluruh proses yang pernah Bendahara ini lakukan padanya.
      */
-    public function riwayat()
+    public function riwayat(\Illuminate\Http\Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
         $idPengajuan = Bendahara::where('id_user', auth()->id())
             ->distinct()
             ->pluck('id_pengajuan');
 
         $riwayat = Pengajuan::with(['user', 'status', 'bendahara.user'])
             ->whereIn('id_pengajuan', $idPengajuan)
+            ->cari($q)
             ->orderByDesc('id_pengajuan')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('bendahara.riwayat', compact('riwayat'));
+        return view('bendahara.riwayat', compact('riwayat', 'q'));
     }
 }

@@ -37,6 +37,40 @@
             </span>
         </div>
 
+        {{-- Filter & Pencarian Antrean --}}
+        <form method="GET" action="{{ route('verifikator.pengajuan.index') }}"
+              class="flex flex-col gap-3 border-b border-gray-100 bg-gray-50/70 px-6 py-3.5 sm:flex-row sm:items-center">
+            <div class="relative flex-1">
+                <input type="text" name="q" value="{{ $q ?? '' }}"
+                       placeholder="Cari berdasarkan nama pengaju, uraian / keterangan, tim, atau no. pengajuan..."
+                       class="block w-full rounded-lg border-gray-300 bg-white pl-9 pr-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <select name="urut"
+                        onchange="this.form.submit()"
+                        class="rounded-lg border-gray-300 bg-white py-2 pl-3 pr-8 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                    <option value="terbaru" @selected(($urut ?? 'terbaru') === 'terbaru')>Urutkan: Terbaru &rarr; Terlama</option>
+                    <option value="terlama" @selected(($urut ?? 'terbaru') === 'terlama')>Urutkan: Terlama &rarr; Terbaru</option>
+                </select>
+
+                <button type="submit"
+                        class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
+                    Cari
+                </button>
+
+                @if(!empty($q) || ($urut ?? 'terbaru') !== 'terbaru')
+                    <a href="{{ route('verifikator.pengajuan.index') }}"
+                       class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+
         @if($pengajuan->count() > 0)
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
@@ -58,6 +92,11 @@
                                     <p class="font-bold text-gray-900">
                                         {{ $item->no_pengajuan }}
                                     </p>
+                                    @if($item->no_form_permintaan_bos)
+                                        <p class="mt-0.5 text-xs font-medium text-emerald-700">
+                                            BOS: {{ $item->no_form_permintaan_bos }}
+                                        </p>
+                                    @endif
                                     <p class="mt-0.5 text-xs text-gray-500">
                                         {{ \Carbon\Carbon::parse($item->tanggal_pengajuan)->format('d M Y') }}
                                     </p>
@@ -116,17 +155,32 @@
             </div>
         @else
             <div class="p-12 text-center">
-                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                    <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                </div>
-                <h4 class="mt-4 text-base font-bold text-gray-900">
-                    Tidak Ada Pengajuan Menunggu
-                </h4>
-                <p class="mx-auto mt-1 max-w-sm text-sm text-gray-500">
-                    Semua berkas SPJ pada tahap Anda telah selesai diverifikasi.
-                </p>
+                @if(!empty($q))
+                    <h4 class="text-base font-bold text-gray-900">
+                        Pengajuan Tidak Ditemukan
+                    </h4>
+                    <p class="mx-auto mt-1 max-w-md text-sm text-gray-500">
+                        Tidak ada antrean yang cocok dengan pencarian <strong>"{{ $q }}"</strong>.
+                    </p>
+                    <div class="mt-4">
+                        <a href="{{ route('verifikator.pengajuan.index') }}"
+                           class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
+                            Tampilkan Semua Antrean
+                        </a>
+                    </div>
+                @else
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <h4 class="mt-4 text-base font-bold text-gray-900">
+                        Tidak Ada Pengajuan Menunggu
+                    </h4>
+                    <p class="mx-auto mt-1 max-w-sm text-sm text-gray-500">
+                        Semua berkas SPJ pada tahap Anda telah selesai diverifikasi.
+                    </p>
+                @endif
             </div>
         @endif
     </div>

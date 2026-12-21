@@ -107,6 +107,19 @@
             @auth
                 <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-ui-card/60">Akun</p>
                 <a href="{{ route('password.edit') }}" class="block rounded-lg px-3 py-2 hover:bg-ui-card/10">Pengaturan Akun</a>
+
+                <form method="POST" action="{{ route('notifikasi-wa.toggle') }}" class="mt-2 px-3">
+                    @csrf
+                    @method('PATCH')
+                    @php($notifAktif = (bool) (auth()->user()->notifikasi_wa ?? true))
+                    <button type="submit"
+                            class="flex w-full items-center justify-between rounded-lg border border-ui-card/15 bg-ui-card/10 px-3 py-2 text-xs font-medium transition hover:bg-ui-card/20">
+                        <span>Notifikasi WhatsApp</span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold {{ $notifAktif ? 'bg-emerald-500 text-white' : 'bg-gray-500/70 text-gray-100' }}">
+                            {{ $notifAktif ? 'ON' : 'OFF' }}
+                        </span>
+                    </button>
+                </form>
             @endauth
         </nav>
     </aside>
@@ -161,14 +174,14 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        function konfirmasiKeputusan(event, formElement) {
+        function konfirmasiKeputusan(event, formElement, customText = null) {
             event.preventDefault();
             Swal.fire({
                 title: 'Konfirmasi Keputusan',
-                text: "Apakah Anda yakin ingin memproses data ini?",
+                text: customText || "Apakah Anda yakin ingin memproses data ini?",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
+                confirmButtonColor: '#059669',
                 cancelButtonColor: '#ef4444',
                 confirmButtonText: 'Ya, Proses',
                 cancelButtonText: 'Batal'

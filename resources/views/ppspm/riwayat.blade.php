@@ -1,8 +1,18 @@
 <x-app-layout title="Riwayat Proses PPSPM">
 
-    <div class="mb-5">
-        <h2 class="text-2xl font-bold">Riwayat Proses PPSPM</h2>
-        <p class="mt-1 text-sm text-ui-muted">Seluruh pengajuan yang pernah Anda proses. Klik Detail untuk melihat riwayat lengkap dari verifikasi hingga pencairan.</p>
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <h2 class="text-2xl font-bold">Riwayat Proses PPSPM</h2>
+            <p class="mt-1 text-sm text-ui-muted">Seluruh pengajuan yang pernah Anda proses. Klik Detail untuk melihat riwayat lengkap dari verifikasi hingga pencairan.</p>
+        </div>
+
+        <form method="GET" action="{{ route('ppspm.riwayat') }}" class="flex flex-wrap items-center gap-2">
+            <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Cari no. pengajuan, BOS, pemohon..." class="w-64 rounded-lg border border-ui-border bg-ui-card px-3 py-1.5 text-sm text-ui-text focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500">
+            <button type="submit" class="rounded-lg bg-purple-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-purple-700">Cari</button>
+            @if(!empty($q))
+                <a href="{{ route('ppspm.riwayat') }}" class="rounded-lg border border-ui-border bg-ui-card px-3 py-1.5 text-xs font-semibold text-ui-muted hover:text-ui-text">Reset</a>
+            @endif
+        </form>
     </div>
 
     <div class="rounded-xl border border-ui-border bg-ui-card p-6">

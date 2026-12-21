@@ -19,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/akun/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/akun/password', [PasswordController::class, 'update'])->name('password.update');
     Route::put('/akun/profil', [PasswordController::class, 'updateProfil'])->name('profil.update');
+    Route::patch('/akun/notifikasi-wa', [PasswordController::class, 'toggleNotifikasiWa'])->name('notifikasi-wa.toggle');
 });
 
 // DETAIL RIWAYAT (dipakai semua role: verifikator s.d. pencairan)
@@ -124,6 +125,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/monitoring/pengajuan/{id}', [MonitoringController::class, 'destroy'])->name('monitoring.destroy');
 
         Route::resource('users', UserController::class)->except('show');
+        Route::patch('/users/{user}/notifikasi-wa', [UserController::class, 'toggleNotifikasiWa'])->name('users.notifikasi-wa');
         Route::resource('tim', TimController::class)->except('show')->parameters(['tim' => 'tim']);
     });
 Route::middleware(['auth', 'role:verifikator'])->prefix('verifikator')->name('verifikator.')->group(function () {

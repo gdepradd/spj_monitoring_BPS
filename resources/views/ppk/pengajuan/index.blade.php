@@ -16,39 +16,50 @@
     <div class="py-8">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
 
-            {{-- Tabs Navigasi Filter --}}
-            <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-3">
-                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'semua']) }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'semua' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <span>Semua Menunggu</span>
-                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'semua' ? 'bg-purple-800 text-white' : 'bg-gray-100 text-gray-700' }}">
-                        {{ $countVerifikasiDana + $countDanaTertunda + ($countMenungguSpp ?? $countMenungguSpm) }}
-                    </span>
-                </a>
+            {{-- Tabs Navigasi Filter & Pencarian --}}
+            <div class="flex flex-col gap-3 border-b border-gray-200 pb-3 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('ppk.pengajuan.index', array_filter(['tab' => 'semua', 'q' => $q ?? null])) }}"
+                        class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'semua' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                        <span>Semua Menunggu</span>
+                        <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'semua' ? 'bg-purple-800 text-white' : 'bg-gray-100 text-gray-700' }}">
+                            {{ $countVerifikasiDana + $countDanaTertunda + ($countMenungguSpp ?? $countMenungguSpm) }}
+                        </span>
+                    </a>
 
-                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'verifikasi_dana']) }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'verifikasi_dana' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <span>Verifikasi Ketersediaan Dana</span>
-                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'verifikasi_dana' ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' }}">
-                        {{ $countVerifikasiDana }}
-                    </span>
-                </a>
+                    <a href="{{ route('ppk.pengajuan.index', array_filter(['tab' => 'verifikasi_dana', 'q' => $q ?? null])) }}"
+                        class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'verifikasi_dana' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                        <span>Verifikasi Ketersediaan Dana</span>
+                        <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'verifikasi_dana' ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' }}">
+                            {{ $countVerifikasiDana }}
+                        </span>
+                    </a>
 
-                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'tertunda']) }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'tertunda' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <span>Pengajuan Tertunda</span>
-                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'tertunda' ? 'bg-purple-800 text-white' : 'bg-amber-100 text-amber-700' }}">
-                        {{ $countDanaTertunda }}
-                    </span>
-                </a>
+                    <a href="{{ route('ppk.pengajuan.index', array_filter(['tab' => 'tertunda', 'q' => $q ?? null])) }}"
+                        class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tab === 'tertunda' ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                        <span>Pengajuan Tertunda</span>
+                        <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ $tab === 'tertunda' ? 'bg-purple-800 text-white' : 'bg-amber-100 text-amber-700' }}">
+                            {{ $countDanaTertunda }}
+                        </span>
+                    </a>
 
-                <a href="{{ route('ppk.pengajuan.index', ['tab' => 'spp']) }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ in_array($tab, ['spp', 'spm']) ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
-                    <span>Persetujuan SPP</span>
-                    <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ in_array($tab, ['spp', 'spm']) ? 'bg-purple-800 text-white' : 'bg-blue-100 text-blue-700' }}">
-                        {{ $countMenungguSpp ?? $countMenungguSpm }}
-                    </span>
-                </a>
+                    <a href="{{ route('ppk.pengajuan.index', array_filter(['tab' => 'spp', 'q' => $q ?? null])) }}"
+                        class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition {{ in_array($tab, ['spp', 'spm']) ? 'bg-purple-600 text-white shadow' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200' }}">
+                        <span>Persetujuan SPP</span>
+                        <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ in_array($tab, ['spp', 'spm']) ? 'bg-purple-800 text-white' : 'bg-blue-100 text-blue-700' }}">
+                            {{ $countMenungguSpp ?? $countMenungguSpm }}
+                        </span>
+                    </a>
+                </div>
+
+                <form method="GET" action="{{ route('ppk.pengajuan.index') }}" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
+                    <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Cari no. pengajuan, BOS, pemohon..." class="w-64 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-800 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                    <button type="submit" class="rounded-lg bg-purple-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-purple-700">Cari</button>
+                    @if(!empty($q))
+                        <a href="{{ route('ppk.pengajuan.index', ['tab' => $tab]) }}" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
+                    @endif
+                </form>
             </div>
 
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -85,6 +96,11 @@
                                             <p class="font-semibold text-gray-900">
                                                 {{ $item->no_pengajuan }}
                                             </p>
+                                            @if($item->no_form_permintaan_bos)
+                                                <p class="text-xs font-medium text-emerald-700">
+                                                    BOS: {{ $item->no_form_permintaan_bos }}
+                                                </p>
+                                            @endif
                                             <p class="text-xs text-gray-500">
                                                 {{ $item->tim_pengaju ?? '-' }}
                                             </p>

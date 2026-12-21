@@ -131,6 +131,9 @@
                         <tr class="hover:bg-ui-page">
                             <td class="px-4 py-3">
                                 <p class="font-semibold">{{ $item->no_pengajuan }}</p>
+                                @if($item->no_form_permintaan_bos)
+                                    <p class="mt-0.5 text-xs font-medium text-emerald-700">BOS: {{ $item->no_form_permintaan_bos }}</p>
+                                @endif
                                 <p class="mt-1 text-xs text-ui-muted">{{ $item->tim_pengaju ?? '-' }}</p>
                             </td>
                             <td class="px-4 py-3">

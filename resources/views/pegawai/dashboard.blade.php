@@ -215,17 +215,45 @@
          satu tabel dengan kolom Tim sebagai pembeda. Pengajuan milik sendiri
          sudah tampil di panel atas sehingga dikecualikan dari daftar ini. --}}
     @if($timSaya->isNotEmpty())
-        <div class="mt-6 rounded-xl border border-ui-border bg-ui-card shadow-sm">
+        <div id="pengajuan-rekan-tim" class="mt-6 rounded-xl border border-ui-border bg-ui-card shadow-sm">
 
-            <div class="border-b border-ui-border px-5 py-4">
-                <h3 class="font-semibold text-ui-text">
-                    Pengajuan Rekan Satu Tim
-                </h3>
+            <div class="flex flex-col gap-3 border-b border-ui-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h3 class="font-semibold text-ui-text">
+                        Pengajuan Rekan Satu Tim
+                    </h3>
 
-                <p class="mt-1 text-sm text-ui-muted">
-                    Tim Anda: <span class="font-medium text-ui-text">{{ $timSaya->pluck('nama_tim')->implode(', ') }}</span>.
-                    Di luar pengajuan Anda sendiri.
-                </p>
+                    <p class="mt-1 text-sm text-ui-muted">
+                        Tim Anda: <span class="font-medium text-ui-text">{{ $timSaya->pluck('nama_tim')->implode(', ') }}</span>.
+                        Di luar pengajuan Anda sendiri.
+                    </p>
+                </div>
+
+                <form method="GET" action="{{ route('pegawai.dashboard') }}#pengajuan-rekan-tim" class="flex flex-wrap items-center gap-2">
+                    <div class="relative">
+                        <input
+                            type="text"
+                            name="q_tim"
+                            value="{{ $qTim ?? '' }}"
+                            placeholder="Cari no. pengajuan, BOS, pemohon, tim..."
+                            class="w-64 rounded-lg border border-ui-border bg-ui-page/60 py-1.5 pl-3 pr-3 text-sm text-ui-text placeholder:text-ui-muted focus:border-pov-pengajuan focus:bg-white focus:outline-none focus:ring-1 focus:ring-pov-pengajuan sm:w-72"
+                        >
+                    </div>
+                    <button
+                        type="submit"
+                        class="rounded-lg bg-pov-pengajuan px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+                    >
+                        Cari
+                    </button>
+                    @if(!empty($qTim))
+                        <a
+                            href="{{ route('pegawai.dashboard') }}#pengajuan-rekan-tim"
+                            class="rounded-lg border border-ui-border px-3 py-1.5 text-xs font-semibold text-ui-muted transition hover:bg-ui-page hover:text-ui-text"
+                        >
+                            Reset
+                        </a>
+                    @endif
+                </form>
             </div>
 
             <div class="overflow-x-auto">
@@ -247,7 +275,10 @@
                         @forelse($pengajuanTim as $item)
                             <tr class="transition hover:bg-ui-page/50">
                                 <td class="px-5 py-4 font-medium text-ui-text">
-                                    {{ $item->no_pengajuan }}
+                                    <p>{{ $item->no_pengajuan }}</p>
+                                    @if($item->no_form_permintaan_bos)
+                                        <p class="mt-0.5 text-xs font-normal text-ui-muted">BOS: {{ $item->no_form_permintaan_bos }}</p>
+                                    @endif
                                 </td>
 
                                 <td class="px-5 py-4 text-ui-text">
@@ -259,7 +290,7 @@
                                 </td>
 
                                 <td class="px-5 py-4 text-ui-muted">
-                                    {{ $item->perihal }}
+                                    {{ $item->perihal ?: $item->keterangan }}
                                 </td>
 
                                 <td class="px-5 py-4 font-medium text-ui-text">
@@ -289,7 +320,11 @@
 
                             <tr>
                                 <td colspan="8" class="px-5 py-8 text-center text-sm text-ui-muted">
-                                    Belum ada pengajuan dari rekan satu tim.
+                                    @if(!empty($qTim))
+                                        Tidak ada pengajuan rekan satu tim yang cocok dengan pencarian "{{ $qTim }}".
+                                    @else
+                                        Belum ada pengajuan dari rekan satu tim.
+                                    @endif
                                 </td>
                             </tr>
                         @endforelse

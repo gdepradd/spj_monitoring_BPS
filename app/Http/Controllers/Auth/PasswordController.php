@@ -45,6 +45,7 @@ class PasswordController extends Controller
                 },
             ],
             'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9]{7,20}$/'],
+            'notifikasi_wa' => ['nullable', 'boolean'],
         ], [
             'nama_lengkap.required' => 'Username / nama wajib diisi.',
             'nama_lengkap.max'      => 'Username / nama maksimal 255 karakter.',
@@ -53,13 +54,34 @@ class PasswordController extends Controller
         ]);
 
         $validated['nama_lengkap'] = trim($validated['nama_lengkap']);
+        $validated['notifikasi_wa'] = $request->boolean('notifikasi_wa');
 
-        $sebelum = $user->only(['nama_lengkap', 'no_hp']);
+        $sebelum = $user->only(['nama_lengkap', 'no_hp', 'notifikasi_wa']);
         $user->update($validated);
 
         ProfilLog::catatPerubahan($user, $sebelum, $validated, $user->id_user);
 
         return back()->with('success_profil', 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * Toggle aktif/nonaktif notifikasi WhatsApp milik akun sendiri dari sidebar/halaman akun.
+     */
+    public function toggleNotifikasiWa(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $sebelum = ['notifikasi_wa' => (bool) $user->notifikasi_wa];
+        $statusBaru = ! $sebelum['notifikasi_wa'];
+
+        $user->update(['notifikasi_wa' => $statusBaru]);
+
+        ProfilLog::catatPerubahan($user, $sebelum, ['notifikasi_wa' => $statusBaru], $user->id_user);
+
+        $pesan = $statusBaru
+            ? 'Notifikasi WhatsApp diaktifkan.'
+            : 'Notifikasi WhatsApp dimatikan.';
+
+        return back()->with('success', $pesan);
     }
 
     /**

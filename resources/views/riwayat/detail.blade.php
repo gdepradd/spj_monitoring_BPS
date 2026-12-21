@@ -35,9 +35,17 @@
             </p>
         </div>
 
-        <a href="{{ $rutKembali }}" class="rounded-lg border border-ui-border px-4 py-2 text-sm font-medium hover:bg-ui-page">
-            &larr; Kembali
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if($pengajuan->dapatDiverifikasiOleh(auth()->user()))
+                <a href="{{ route('verifikator.pengajuan.show', $pengajuan->id_pengajuan) }}"
+                   class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700">
+                    ⚡ Proses Verifikasi
+                </a>
+            @endif
+            <a href="{{ $rutKembali }}" class="rounded-lg border border-ui-border px-4 py-2 text-sm font-medium hover:bg-ui-page">
+                &larr; Kembali
+            </a>
+        </div>
     </div>
 
     <div class="grid gap-6 xl:grid-cols-3">
@@ -68,6 +76,10 @@
                     <div>
                         <dt class="text-xs font-medium uppercase text-ui-muted">Tanggal Pengajuan</dt>
                         <dd class="mt-1">{{ $pengajuan->tanggal_pengajuan ? \Carbon\Carbon::parse($pengajuan->tanggal_pengajuan)->translatedFormat('d F Y') : '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-medium uppercase text-ui-muted">No. Form Permintaan BOS</dt>
+                        <dd class="mt-1 font-medium">{{ $pengajuan->no_form_permintaan_bos ?? '-' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium uppercase text-ui-muted">Tim Pengaju</dt>
@@ -130,6 +142,142 @@
                     @endif
                 </dl>
             </div>
+
+            {{-- Kendali Verifikasi (jika pengajuan siap diproses oleh verifikator yang login) --}}
+            @if($pengajuan->dapatDiverifikasiOleh(auth()->user()))
+                @php
+                    $urutanVerifikator = (int) (auth()->user()->urutan_verifikator ?? 1);
+                @endphp
+                <div class="rounded-xl border border-ui-border bg-ui-card p-6 shadow-sm"
+                     x-data="{ keputusan: '{{ old('id_status_verifikasi', '') }}' }">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ui-border pb-4">
+                        <div>
+                            <h3 class="font-semibold text-gray-900">Keputusan Verifikasi</h3>
+                            <p class="mt-0.5 text-xs text-ui-muted">
+                                Berikan keputusan untuk Verifikasi Tahap {{ $urutanVerifikator }}.
+                            </p>
+                        </div>
+                        <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                            Verifikator {{ $urutanVerifikator }}
+                        </span>
+                    </div>
+
+                    <form action="{{ route('verifikator.pengajuan.keputusan', $pengajuan->id_pengajuan) }}"
+                          method="POST"
+                          class="mt-5 space-y-5"
+                          onsubmit="konfirmasiKeputusan(event, this)">
+                        @csrf
+
+                        <div>
+                            <label class="text-sm font-semibold text-gray-700">
+                                Pilih Keputusan <span class="text-red-500">*</span>
+                            </label>
+
+                            <div class="mt-4 grid gap-4 md:grid-cols-3">
+                                {{-- ACC = ID 2 --}}
+                                <label class="cursor-pointer rounded-xl border-2 p-5 transition shadow-sm"
+                                       :class="keputusan == '2' ?
+                                           'border-emerald-700 bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-md' :
+                                           'border-emerald-400 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100'">
+                                    <input type="radio" name="id_status_verifikasi" value="2" x-model="keputusan" class="sr-only" required>
+                                    <div class="flex items-start gap-3">
+                                        <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold transition text-base"
+                                             :class="keputusan == '2' ? 'bg-white text-emerald-700 shadow-sm' : 'bg-emerald-200 text-emerald-800'">
+                                            ✓
+                                        </div>
+                                        <div>
+                                            <p class="text-base font-bold" :class="keputusan == '2' ? 'text-white font-black' : 'text-emerald-950'">
+                                                ACC
+                                            </p>
+                                            <p class="mt-1 text-xs" :class="keputusan == '2' ? 'text-emerald-100 font-medium' : 'text-emerald-800'">
+                                                @if($urutanVerifikator === 2)
+                                                    Lolos verifikasi dan diteruskan ke PPK untuk verifikasi ketersediaan dana.
+                                                @else
+                                                    Lolos verifikasi dan lanjut ke Verifikator 2.
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                {{-- REVISI = ID 3 --}}
+                                <label class="cursor-pointer rounded-xl border-2 p-5 transition shadow-sm"
+                                       :class="keputusan == '3' ?
+                                           'border-amber-600 bg-amber-500 text-white ring-2 ring-amber-300 shadow-md' :
+                                           'border-amber-400 bg-amber-50/80 text-amber-950 hover:bg-amber-100'">
+                                    <input type="radio" name="id_status_verifikasi" value="3" x-model="keputusan" class="sr-only" required>
+                                    <div class="flex items-start gap-3">
+                                        <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold transition text-base"
+                                             :class="keputusan == '3' ? 'bg-white text-amber-700 shadow-sm' : 'bg-amber-200 text-amber-800'">
+                                            !
+                                        </div>
+                                        <div>
+                                            <p class="text-base font-bold" :class="keputusan == '3' ? 'text-white font-black' : 'text-amber-950'">
+                                                Revisi
+                                            </p>
+                                            <p class="mt-1 text-xs" :class="keputusan == '3' ? 'text-amber-100 font-medium' : 'text-amber-800'">
+                                                Kembalikan pengajuan kepada pegawai untuk diperbaiki.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                {{-- TOLAK = ID 4 --}}
+                                <label class="cursor-pointer rounded-xl border-2 p-5 transition shadow-sm"
+                                       :class="keputusan == '4' ?
+                                           'border-rose-700 bg-rose-600 text-white ring-2 ring-rose-300 shadow-md' :
+                                           'border-rose-400 bg-rose-50/80 text-rose-950 hover:bg-rose-100'">
+                                    <input type="radio" name="id_status_verifikasi" value="4" x-model="keputusan" class="sr-only" required>
+                                    <div class="flex items-start gap-3">
+                                        <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold transition text-base"
+                                             :class="keputusan == '4' ? 'bg-white text-rose-700 shadow-sm' : 'bg-rose-200 text-rose-800'">
+                                            ✕
+                                        </div>
+                                        <div>
+                                            <p class="text-base font-bold" :class="keputusan == '4' ? 'text-white font-black' : 'text-rose-950'">
+                                                Tolak
+                                            </p>
+                                            <p class="mt-1 text-xs" :class="keputusan == '4' ? 'text-rose-100 font-medium' : 'text-rose-800'">
+                                                Pengajuan ditolak secara permanen dan proses dihentikan.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            @error('id_status_verifikasi') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="catatan_verif_detail" class="text-sm font-semibold text-gray-700">
+                                Catatan
+                                <span x-show="keputusan == '3' || keputusan == '4'" class="text-red-500">*</span>
+                            </label>
+                            <p class="mt-1 text-xs text-ui-muted">
+                                Catatan wajib diisi apabila keputusan <strong>Revisi</strong> atau <strong>Tolak</strong>.
+                            </p>
+                            <textarea id="catatan_verif_detail" name="catatan" rows="4"
+                                      :required="keputusan == '3' || keputusan == '4'"
+                                      placeholder="Tuliskan catatan verifikasi..."
+                                      class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">{{ old('catatan') }}</textarea>
+                            @error('catatan') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" :disabled="!keputusan"
+                                    class="rounded-lg px-5 py-2.5 text-sm font-bold text-white shadow transition disabled:cursor-not-allowed disabled:bg-gray-300"
+                                    :class="{
+                                        'bg-emerald-600 hover:bg-emerald-700': keputusan == '2',
+                                        'bg-amber-500 hover:bg-amber-600': keputusan == '3',
+                                        'bg-rose-600 hover:bg-rose-700': keputusan == '4',
+                                        'bg-gray-400': !keputusan
+                                    }">
+                                Simpan Keputusan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            @endif
 
             {{-- Dokumen Pencairan --}}
             <div class="rounded-xl border border-ui-border bg-ui-card p-6">
