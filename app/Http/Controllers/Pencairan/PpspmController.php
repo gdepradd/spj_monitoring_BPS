@@ -167,7 +167,9 @@ class PpspmController extends Controller
 
     /**
      * Keputusan / Pemantauan Status KPPN oleh PPSPM pada tahap PROSES_KPPN:
-     * - ACC_KPPN: KPPN menyetujui dan menerbitkan SP2D -> pengajuan SELESAI
+     * - ACC_KPPN:
+     *   - LS Pihak Ketiga -> pengajuan langsung SELESAI
+     *   - LS Bendahara    -> diteruskan ke Bendahara (PROSES_KONFIRMASI_BENDAHARA)
      * - REVISI_KPPN: KPPN meminta revisi -> pengajuan REVISI (kembali ke pengaju, lalu PPK)
      */
     public function kppnKeputusan(Request $request, $id)
@@ -193,8 +195,12 @@ class PpspmController extends Controller
         $this->pencairanService->ppspmKppnKeputusan($pengajuan, $request->all());
 
         if ($request->input('keputusan') === 'ACC_KPPN') {
+            $pesan = $pengajuan->metode_pembayaran === 'LS_PIHAK_KETIGA'
+                ? 'Persetujuan KPPN berhasil dicatat. Pengajuan LS Pihak Ketiga telah SELESAI.'
+                : 'Persetujuan KPPN berhasil dicatat. Pengajuan diteruskan ke Bendahara untuk pencairan ke penerima.';
+
             return redirect()->route('ppspm.pengajuan.index', ['tab' => 'selesai'])
-                ->with('success', 'Persetujuan KPPN berhasil dicatat. Pengajuan telah SELESAI.');
+                ->with('success', $pesan);
         }
 
         return redirect()->route('ppspm.pengajuan.index', ['tab' => 'revisi'])

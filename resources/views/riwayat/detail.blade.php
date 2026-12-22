@@ -123,8 +123,10 @@
                         <dd class="mt-1 text-sm">
                             @if($pengajuan->metode_pembayaran === 'UP_TUP')
                                 Bendahara &rarr; Pembayaran Langsung
-                            @elseif($pengajuan->metode_pembayaran)
-                                Bendahara &rarr; PPK &rarr; PPSPM &rarr; Konfirmasi Bendahara
+                            @elseif($pengajuan->metode_pembayaran === 'LS_PIHAK_KETIGA')
+                                Bendahara &rarr; PPK &rarr; PPSPM &rarr; KPPN (Selesai)
+                            @elseif($pengajuan->metode_pembayaran === 'LS_BENDAHARA')
+                                Bendahara &rarr; PPK &rarr; PPSPM &rarr; KPPN &rarr; Konfirmasi Bendahara
                             @else
                                 Belum ditentukan
                             @endif

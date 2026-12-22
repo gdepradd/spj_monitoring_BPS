@@ -312,7 +312,9 @@ class PencairanService
         $namaPpspm = auth()->user()->nama_lengkap ?? auth()->user()->name ?? 'PPSPM';
 
         if ($keputusan === 'ACC_KPPN') {
-            $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
+            $isLsPihakKetiga = $pengajuan->metode_pembayaran === 'LS_PIHAK_KETIGA';
+
+            $pengajuan = DB::transaction(function () use ($pengajuan, $data, $isLsPihakKetiga) {
                 $ppspm = $pengajuan->ppspm()->where('id_status', StatusPencairan::ACC)->latest('id_ppspm')->first();
                 $noSp2d = $data['no_sp2d'] ?? null;
                 $tglSp2d = $data['tgl_sp2d'] ?? now()->toDateString();
@@ -324,49 +326,82 @@ class PencairanService
                     ]);
                 }
 
-                // Untuk pengajuan non-UP/TUP (LS), jika belum lunas tercatat di pembayaran, catat konfirmasi pencairan
-                if ($pengajuan->metode_pembayaran !== 'UP_TUP' && $pengajuan->sisa_pembayaran > 0) {
-                    $bendaharaUser = \App\Models\User::whereHas('role', fn ($q) => $q->where('nama_role', 'bendahara'))->first();
-                    $this->catatPembayaran($pengajuan, [
-                        'jenis_pencairan' => 'PENUH',
-                        'nominal' => $pengajuan->sisa_pembayaran,
-                        'tgl_transfer' => $tglSp2d,
-                        'catatan' => $data['catatan'] ?? 'Pencairan selesai via KPPN (SP2D diterbitkan)',
-                    ], 'KONFIRMASI', [
-                        'no_spm' => $ppspm?->no_spm,
-                        'no_sp2d' => $noSp2d,
-                        'tgl_sp2d' => $tglSp2d,
-                        'id_user' => $bendaharaUser?->id_user ?? auth()->id(),
-                    ]);
-                }
+                // Hanya LS Pihak Ketiga yang selesai langsung di PPSPM/KPPN.
+                // LS Bendahara (dan metode selain LS Pihak Ketiga) harus diteruskan
+                // ke Bendahara (PROSES_KONFIRMASI_BENDAHARA) untuk pencairan ke penerima.
+                if ($isLsPihakKetiga) {
+                    if ($pengajuan->sisa_pembayaran > 0) {
+                        $bendaharaUser = \App\Models\User::whereHas('role', fn ($q) => $q->where('nama_role', 'bendahara'))->first();
+                        $this->catatPembayaran($pengajuan, [
+                            'jenis_pencairan' => 'PENUH',
+                            'nominal' => $pengajuan->sisa_pembayaran,
+                            'tgl_transfer' => $tglSp2d,
+                            'catatan' => $data['catatan'] ?? 'Pencairan selesai via KPPN (SP2D diterbitkan)',
+                        ], 'KONFIRMASI', [
+                            'no_spm' => $ppspm?->no_spm,
+                            'no_sp2d' => $noSp2d,
+                            'tgl_sp2d' => $tglSp2d,
+                            'id_user' => $bendaharaUser?->id_user ?? auth()->id(),
+                        ]);
+                    }
 
-                $statusSelesai = StatusPengajuan::where('kode_status', 'SELESAI')->firstOrFail();
-                $pengajuan->update(['id_status' => $statusSelesai->id_status]);
+                    $statusTujuan = StatusPengajuan::where('kode_status', 'SELESAI')->firstOrFail();
+                    $pengajuan->update(['id_status' => $statusTujuan->id_status]);
+                } else {
+                    $statusTujuan = StatusPengajuan::where('kode_status', 'PROSES_KONFIRMASI_BENDAHARA')->firstOrFail();
+                    $pengajuan->update(['id_status' => $statusTujuan->id_status]);
+                }
 
                 return $pengajuan;
             });
 
-            FonnteService::notifyPengaju(
-                $pengajuan,
-                FonnteService::formatDetail(
-                    $pengajuan,
-                    'PENGAJUAN SELESAI (ACC KPPN)',
-                    "Pengajuan telah disetujui oleh KPPN dan dinyatakan SELESAI. Dana telah dicairkan.",
-                    $data['catatan'] ?? null,
-                    array_filter(['No. SP2D' => $data['no_sp2d'] ?? null, 'Tgl. SP2D' => $data['tgl_sp2d'] ?? null])
-                )
-            );
+            $metaSp2d = array_filter(['No. SP2D' => $data['no_sp2d'] ?? null, 'Tgl. SP2D' => $data['tgl_sp2d'] ?? null]);
 
-            FonnteService::notifyRole(
-                'bendahara',
-                FonnteService::formatDetail(
+            if ($isLsPihakKetiga) {
+                FonnteService::notifyPengaju(
                     $pengajuan,
-                    'PENGAJUAN SELESAI DI KPPN',
-                    "KPPN telah menyetujui pengajuan (SP2D terbit). Status pengajuan SELESAI.",
-                    $data['catatan'] ?? null,
-                    array_filter(['No. SP2D' => $data['no_sp2d'] ?? null, 'Tgl. SP2D' => $data['tgl_sp2d'] ?? null])
-                )
-            );
+                    FonnteService::formatDetail(
+                        $pengajuan,
+                        'PENGAJUAN SELESAI (ACC KPPN)',
+                        "Pengajuan telah disetujui oleh KPPN dan dinyatakan SELESAI. Dana telah dicairkan.",
+                        $data['catatan'] ?? null,
+                        $metaSp2d
+                    )
+                );
+
+                FonnteService::notifyRole(
+                    'bendahara',
+                    FonnteService::formatDetail(
+                        $pengajuan,
+                        'PENGAJUAN SELESAI DI KPPN',
+                        "KPPN telah menyetujui pengajuan LS Pihak Ketiga (SP2D terbit). Status pengajuan SELESAI.",
+                        $data['catatan'] ?? null,
+                        $metaSp2d
+                    )
+                );
+            } else {
+                FonnteService::notifyPengaju(
+                    $pengajuan,
+                    FonnteService::formatDetail(
+                        $pengajuan,
+                        'SP2D TERBIT (MENUNGGU PENCAIRAN BENDAHARA)',
+                        "Pengajuan telah disetujui oleh KPPN ({$namaPpspm}). Selanjutnya menunggu Bendahara mencairkan dana ke penerima.",
+                        $data['catatan'] ?? null,
+                        $metaSp2d
+                    )
+                );
+
+                FonnteService::notifyRole(
+                    'bendahara',
+                    FonnteService::formatDetail(
+                        $pengajuan,
+                        'SP2D TERBIT — SIAP DICAIRKAN',
+                        "KPPN telah menyetujui pengajuan LS Bendahara (SP2D terbit). Silakan lakukan konfirmasi dan pencairan dana ke penerima.",
+                        $data['catatan'] ?? null,
+                        $metaSp2d
+                    )
+                );
+            }
         } else {
             // REVISI OLEH KPPN
             $pengajuan = DB::transaction(function () use ($pengajuan, $data) {
@@ -408,13 +443,27 @@ class PencairanService
         $tercatat = collect();
 
         $pengajuan = DB::transaction(function () use ($pengajuan, $data, &$tercatat) {
-            // Nomor SPM diterbitkan PPSPM; SP2D diinput Bendahara pada tahap ini.
-            $ppspm = $pengajuan->ppspm()->orderByDesc('id_ppspm')->first();
+            // Nomor SPM diterbitkan PPSPM; SP2D bisa sudah diisi PPSPM saat ACC KPPN
+            // atau dilengkapi/diinput ulang oleh Bendahara pada tahap ini.
+            $ppspm = $pengajuan->ppspm()
+                ->where('id_status', StatusPencairan::ACC)
+                ->orderByDesc('id_ppspm')
+                ->first() ?? $pengajuan->ppspm()->orderByDesc('id_ppspm')->first();
+
+            $noSp2d = $data['no_sp2d'] ?? $ppspm?->no_sp2d;
+            $tglSp2d = $data['tgl_sp2d'] ?? $ppspm?->tgl_sp2d;
+
+            if ($ppspm && ($noSp2d || $tglSp2d)) {
+                $ppspm->update([
+                    'no_sp2d' => $noSp2d ?: $ppspm->no_sp2d,
+                    'tgl_sp2d' => $tglSp2d ?: $ppspm->tgl_sp2d,
+                ]);
+            }
 
             $tercatat = $this->catatPembayaran($pengajuan, $data, 'KONFIRMASI', [
                 'no_spm' => $data['no_spm'] ?? $ppspm?->no_spm,
-                'no_sp2d' => $data['no_sp2d'] ?? null,
-                'tgl_sp2d' => $data['tgl_sp2d'] ?? null,
+                'no_sp2d' => $noSp2d,
+                'tgl_sp2d' => $tglSp2d,
             ]);
 
             $this->perbaruiStatusPencairan($pengajuan);

@@ -1,8 +1,8 @@
 {{--
     Komponen Import SPJ di bagian atas form pengajuan.
-    Membaca file Excel (.xlsx/.xls) atau CSV langsung di browser sesuai format SPJ BPS:
+    Membaca file Excel (.xlsx/.xls), CSV, atau PDF langsung di browser sesuai format SPJ BPS:
     - Baris pertama non-kosong     -> Keterangan / Uraian Pengajuan SPJ
-    - Kolom Nama & Jumlah Diterima -> Daftar Penerima Pembayaran
+    - Kolom Nama & Jumlah Diterima -> Daftar Penerima Pembayaran (mendukung banyak halaman / Jumlah pindahan)
     - Total Jumlah Diterima        -> Total Nominal Pengajuan
     Semua hasil impor diisikan ke form dan tetap dapat diubah oleh pengaju.
 --}}
@@ -11,7 +11,7 @@
         <div>
             <p class="text-sm font-bold text-ui-text">Import Data dari File SPJ (Opsional)</p>
             <p class="mt-0.5 text-xs text-ui-muted">
-                Unggah file SPJ Excel (<code>.xlsx</code>, <code>.xls</code>) atau <code>.csv</code> untuk mengisi
+                Unggah file SPJ Excel (<code>.xlsx</code>, <code>.xls</code>), <code>.csv</code>, atau <code>.pdf</code> untuk mengisi
                 Keterangan, Daftar Penerima, dan Total Nominal secara otomatis. Semua data tetap dapat diubah.
             </p>
         </div>
@@ -22,7 +22,7 @@
                       d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
             <span>Import SPJ</span>
-            <input type="file" class="hidden" accept=".xlsx,.xls,.csv"
+            <input type="file" class="hidden" accept=".xlsx,.xls,.csv,.pdf"
                    x-ref="berkasSpj" x-on:change="impor($event)">
         </label>
     </div>
@@ -39,6 +39,8 @@
         <script>
             document.addEventListener('alpine:init', () => {
                 const SUMBER_SHEETJS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+                const SUMBER_PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+                const SUMBER_PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
                 Alpine.data('importSpjForm', () => ({
                     pesan: '',
@@ -64,7 +66,12 @@
                     },
 
                     async bacaBerkas(berkas) {
-                        const isCsv = /\.csv$/i.test(berkas.name);
+                        const namaBerkas = String(berkas.name ?? '');
+                        if (/\.pdf$/i.test(namaBerkas) || berkas.type === 'application/pdf') {
+                            return await this.bacaPdf(berkas);
+                        }
+
+                        const isCsv = /\.csv$/i.test(namaBerkas);
                         if (isCsv) {
                             return this.bacaCsv(await berkas.text());
                         }
@@ -84,6 +91,160 @@
                         }
 
                         return XLSX.utils.sheet_to_json(lembar, { header: 1, blankrows: false, raw: true, defval: '' });
+                    },
+
+                    muatPdfJs() {
+                        if (window.pdfjsLib) {
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = SUMBER_PDFJS_WORKER;
+                            return Promise.resolve();
+                        }
+                        if (!this._pustakaPdf) {
+                            this._pustakaPdf = new Promise((selesai, tolak) => {
+                                const skrip = document.createElement('script');
+                                skrip.src = SUMBER_PDFJS;
+                                skrip.onload = () => {
+                                    if (window.pdfjsLib) {
+                                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = SUMBER_PDFJS_WORKER;
+                                        selesai();
+                                    } else {
+                                        this._pustakaPdf = null;
+                                        tolak(new Error('gagal menginisialisasi pembaca PDF'));
+                                    }
+                                };
+                                skrip.onerror = () => {
+                                    this._pustakaPdf = null;
+                                    tolak(new Error('gagal memuat pembaca PDF'));
+                                };
+                                document.head.appendChild(skrip);
+                            });
+                        }
+                        return this._pustakaPdf;
+                    },
+
+                    async bacaPdf(berkas) {
+                        try {
+                            await this.muatPdfJs();
+                        } catch (galat) {
+                            throw new Error('pembaca PDF (PDF.js) gagal dimuat karena tidak ada koneksi internet. Gunakan file .xlsx/.csv');
+                        }
+
+                        const data = new Uint8Array(await berkas.arrayBuffer());
+                        const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+
+                        const semuaBaris = [];
+                        let totalItem = 0;
+
+                        for (let hal = 1; hal <= pdf.numPages; hal++) {
+                            const page = await pdf.getPage(hal);
+                            const konten = await page.getTextContent();
+                            const barisMap = [];
+
+                            for (const item of konten.items) {
+                                const teks = String(item.str ?? '').trim();
+                                if (!teks) continue;
+                                totalItem++;
+
+                                const x = item.transform?.[4] ?? 0;
+                                const y = item.transform?.[5] ?? 0;
+                                const w = item.width ?? 0;
+
+                                let baris = barisMap.find((b) => Math.abs(b.y - y) <= 4);
+                                if (!baris) {
+                                    baris = { y, items: [] };
+                                    barisMap.push(baris);
+                                }
+                                baris.items.push({ str: teks, x, endX: x + w });
+                            }
+
+                            barisMap.sort((a, b) => b.y - a.y);
+                            for (const baris of barisMap) {
+                                baris.items.sort((a, b) => a.x - b.x);
+                                semuaBaris.push({ hal, items: baris.items });
+                            }
+                        }
+
+                        if (totalItem === 0) {
+                            throw new Error('PDF tidak berisi teks yang dapat dibaca (kemungkinan hasil scan/gambar). Gunakan file Excel/CSV atau PDF hasil ekspor langsung');
+                        }
+
+                        // Susun menjadi tabel 2D dengan mengacu pada posisi X header kolom
+                        let idxHeader = -1;
+                        let batasKolom = [];
+
+                        const gabungTeksBaris = (items) => items.map((it) => it.str).join(' ');
+                        const deteksiHeaderPdf = (items) => {
+                            const teks = gabungTeksBaris(items).toLowerCase().replace(/\s+/g, '');
+                            return teks.includes('nama') && (
+                                teks.includes('diterima') || teks.includes('nominal') || teks.includes('netto') || teks.includes('dibayarkan')
+                            );
+                        };
+
+                        for (let i = 0; i < Math.min(semuaBaris.length, 60); i++) {
+                            if (deteksiHeaderPdf(semuaBaris[i].items)) {
+                                idxHeader = i;
+                                // Gabung potongan kata header yang berdekatan (mis. "N a m a" atau "Jumlah" + "Diterima")
+                                const items = semuaBaris[i].items;
+                                const kluster = [];
+                                for (const it of items) {
+                                    const akhir = kluster[kluster.length - 1];
+                                    if (akhir && (it.x - akhir.endX) <= 10) {
+                                        akhir.str += ' ' + it.str;
+                                        akhir.endX = Math.max(akhir.endX, it.endX);
+                                    } else {
+                                        kluster.push({ str: it.str, x: it.x, endX: it.endX });
+                                    }
+                                }
+                                batasKolom = kluster.map((k) => ({ x: k.x, endX: k.endX, mid: (k.x + k.endX) / 2, label: k.str }));
+                                break;
+                            }
+                        }
+
+                        // Jika tidak ditemukan header satu baris (mis. header terpecah), kembalikan per kluster teks
+                        if (idxHeader === -1 || batasKolom.length < 2) {
+                            return semuaBaris.map((b) => {
+                                const kluster = [];
+                                for (const it of b.items) {
+                                    const akhir = kluster[kluster.length - 1];
+                                    if (akhir && (it.x - akhir.endX) <= 8) {
+                                        akhir.str += ' ' + it.str;
+                                        akhir.endX = Math.max(akhir.endX, it.endX);
+                                    } else {
+                                        kluster.push({ str: it.str, x: it.x, endX: it.endX });
+                                    }
+                                }
+                                return kluster.map((k) => k.str.trim());
+                            });
+                        }
+
+                        // Petakan setiap baris ke kolom yang sama berdasarkan titik tengah posisi X
+                        const cariKolom = (it) => {
+                            const mid = (it.x + it.endX) / 2;
+                            let terbaik = 0;
+                            let jarakMin = Infinity;
+                            for (let c = 0; c < batasKolom.length; c++) {
+                                const d = Math.abs(mid - batasKolom[c].mid);
+                                if (d < jarakMin) {
+                                    jarakMin = d;
+                                    terbaik = c;
+                                }
+                            }
+                            return terbaik;
+                        };
+
+                        return semuaBaris.map((baris, idx) => {
+                            if (idx === idxHeader) {
+                                return batasKolom.map((k) => k.label);
+                            }
+                            if (idx < idxHeader) {
+                                return [gabungTeksBaris(baris.items).trim()];
+                            }
+                            const row = Array(batasKolom.length).fill('');
+                            for (const it of baris.items) {
+                                const c = cariKolom(it);
+                                row[c] = row[c] ? row[c] + ' ' + it.str : it.str;
+                            }
+                            return row;
+                        });
                     },
 
                     muatSheetJs() {
@@ -204,15 +365,42 @@
                         const penerimaHasil = [];
                         let dilewati = 0;
 
+                        // Baris subtotal/pindahan antar halaman yang harus dilewati (jangan hentikan pembacaan!)
+                        const adalahBarisPindahan = (teks) =>
+                            /(jumlah\s+(yang\s+)?dipindahkan|jumlah\s+pindahan|sub\s*-?\s*jumlah|sub\s*-?\s*total|dipindahkan|pindahan)\b/i.test(teks);
+
+                        // Baris akhir tabel yang benar-benar menghentikan pembacaan daftar penerima
+                        const adalahFooterAkhir = (teks) => {
+                            const t = teks.toLowerCase().replace(/\s+/g, ' ').trim();
+                            if (!t) return false;
+                            if (adalahBarisPindahan(t)) return false;
+                            return /^(jumlah(\s+(keseluruhan|total|akhir|semua))?|total(\s+(keseluruhan|akhir|semua))?|terbilang|setuju dibayar|lunas dibayar|mengetahui|pejabat(\s+pembuat\s+komitmen)?|bendahara(\s+pengeluaran)?)\b/i.test(t);
+                        };
+
+                        // Deteksi header tabel yang berulang pada halaman berikutnya (Excel/PDF multi-halaman)
+                        const adalahHeaderUlang = (garis) => {
+                            const gabungan = garis.map((v) => String(v ?? '').toLowerCase().replace(/\s+/g, '')).join('|');
+                            return gabungan.includes('nama') && (
+                                gabungan.includes('jumlahditerima') || gabungan.includes('yangditerima') || gabungan.includes('tandatangan')
+                            );
+                        };
+
                         for (let i = idxHeader + 1; i < tabel.length; i++) {
                             const garis = tabel[i] ?? [];
                             const teksNo = (kolomNo !== -1 ? String(garis[kolomNo] ?? '') : String(garis[0] ?? '')).trim();
                             const namaRaw = String(garis[kolomNama] ?? '').trim();
+                            const teksGabung = garis.map((v) => String(v ?? '').trim()).filter(Boolean).join(' ');
 
-                            const cekStop = (teks) => /^(jumlah|total|terbilang|setuju dibayar|mengetahui|pejabat|bendahara)\b/i.test(teks);
+                            if (adalahBarisPindahan(teksNo) || adalahBarisPindahan(namaRaw) || adalahBarisPindahan(teksGabung)) {
+                                continue;
+                            }
 
-                            if (cekStop(teksNo) || cekStop(namaRaw)) {
+                            if (adalahFooterAkhir(teksNo) || adalahFooterAkhir(namaRaw)) {
                                 break;
+                            }
+
+                            if (adalahHeaderUlang(garis)) {
+                                continue;
                             }
 
                             if (

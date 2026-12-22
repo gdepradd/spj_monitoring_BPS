@@ -710,7 +710,7 @@ class Pengajuan extends Model
                     'Tgl. SPM' => $logPpspm?->tgl_spm,
                 ]),
             ]);
-        } elseif ($logPpspm && ($logPpspm->no_sp2d || $this->status?->kode_status === 'SELESAI')) {
+        } elseif ($logPpspm && ($logPpspm->no_sp2d || $logPpspm->tgl_sp2d || in_array($this->status?->kode_status, ['PROSES_KONFIRMASI_BENDAHARA', 'PENCAIRAN_PARSIAL', 'SELESAI'], true))) {
             $timeline->push([
                 'judul'   => 'Persetujuan KPPN (Penerbitan SP2D)',
                 'aktor'   => 'KPPN',
@@ -736,6 +736,18 @@ class Pengajuan extends Model
                     ['No. SPM' => $log->no_spm ?? $logPpspm?->no_spm]
                 ));
             }
+        } elseif ($this->status?->kode_status === 'PROSES_KONFIRMASI_BENDAHARA') {
+            $timeline->push([
+                'judul'   => 'Menunggu Konfirmasi Pencairan',
+                'aktor'   => 'Bendahara',
+                'waktu'   => null,
+                'catatan' => 'SP2D telah terbit. Menunggu Bendahara mencairkan dana ke penerima.',
+                'status'  => 'Sedang Diproses',
+                'dokumen' => array_filter([
+                    'No. SPM'  => $logPpspm?->no_spm,
+                    'No. SP2D' => $logPpspm?->no_sp2d,
+                ]),
+            ]);
         }
 
         $timeline->push($this->entriSisaPembayaran());

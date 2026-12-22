@@ -248,7 +248,10 @@ class BendaharaController extends Controller
 
         // Pada metode LS, nomor SPM harus sudah diterbitkan PPSPM lebih dulu.
         if (in_array($pengajuan->metode_pembayaran, ['LS_BENDAHARA', 'LS_PIHAK_KETIGA'], true)) {
-            $ppspm = $pengajuan->ppspm()->orderByDesc('id_ppspm')->first();
+            $ppspm = $pengajuan->ppspm()
+                ->where('id_status', \App\Models\StatusPencairan::ACC)
+                ->orderByDesc('id_ppspm')
+                ->first() ?? $pengajuan->ppspm()->orderByDesc('id_ppspm')->first();
 
             if (! $ppspm || ! $ppspm->no_spm) {
                 return back()->with('error', 'Nomor SPM dari PPSPM belum tersedia. Konfirmasi pencairan belum dapat dilakukan.');

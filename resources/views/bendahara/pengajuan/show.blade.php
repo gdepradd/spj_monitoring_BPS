@@ -253,7 +253,8 @@
                          <!-- Field untuk LS Pihak Ketiga & Bendahara -->
                             @if(in_array($pengajuan->metode_pembayaran, ['LS_BENDAHARA', 'LS_PIHAK_KETIGA']))
                                 @php 
-                                    $dataPpspm = $pengajuan->ppspm->sortByDesc('id_ppspm')->first(); 
+                                    $dataPpspm = $pengajuan->ppspm->where('id_status', \App\Models\StatusPencairan::ACC)->sortByDesc('id_ppspm')->first()
+                                        ?? $pengajuan->ppspm->sortByDesc('id_ppspm')->first(); 
                                     $dataSpp = $pengajuan->bendahara
                                         ->where('tahap', 'PENGAJUAN_SPP')
                                         ->sortByDesc('id_bendahara')
@@ -295,6 +296,16 @@
                                                 <p class="text-xs font-semibold text-blue-700 uppercase">Tanggal SPM</p>
                                                 <p class="font-medium text-base">{{ $dataPpspm->tgl_spm ? \Carbon\Carbon::parse($dataPpspm->tgl_spm)->format('d/m/Y') : '-' }}</p>
                                             </div>
+                                            @if($dataPpspm->no_sp2d)
+                                                <div>
+                                                    <p class="text-xs font-semibold text-blue-700 uppercase">No. SP2D (KPPN)</p>
+                                                    <p class="font-medium text-base">{{ $dataPpspm->no_sp2d }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs font-semibold text-blue-700 uppercase">Tanggal SP2D</p>
+                                                    <p class="font-medium text-base">{{ $dataPpspm->tgl_sp2d ? \Carbon\Carbon::parse($dataPpspm->tgl_sp2d)->format('d/m/Y') : '-' }}</p>
+                                                </div>
+                                            @endif
                                         @endif
                                     </div>
                                 </div>
@@ -306,13 +317,13 @@
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label for="no_sp2d" class="block text-sm font-medium text-gray-700">Nomor SP2D</label>
-                                        <input type="text" id="no_sp2d" name="no_sp2d" value="{{ old('no_sp2d') }}" required
+                                        <input type="text" id="no_sp2d" name="no_sp2d" value="{{ old('no_sp2d', $dataPpspm?->no_sp2d ?? '') }}" required
                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
                                         @error('no_sp2d')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                                     </div>
                                     <div>
                                         <label for="tgl_sp2d" class="block text-sm font-medium text-gray-700">Tanggal SP2D</label>
-                                        <input type="date" id="tgl_sp2d" name="tgl_sp2d" value="{{ old('tgl_sp2d') }}" required
+                                        <input type="date" id="tgl_sp2d" name="tgl_sp2d" value="{{ old('tgl_sp2d', $dataPpspm?->tgl_sp2d ? \Carbon\Carbon::parse($dataPpspm->tgl_sp2d)->toDateString() : '') }}" required
                                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500">
                                         @error('tgl_sp2d')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                                     </div>

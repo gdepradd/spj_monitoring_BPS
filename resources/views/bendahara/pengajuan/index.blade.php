@@ -56,7 +56,7 @@
 
             <!-- SECTION 2: PERLU DIKONFIRMASI (TAHAP AKHIR) -->
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 border-l-4 border-blue-500">
-                <h3 class="font-bold text-lg mb-4">2. Menunggu Konfirmasi Akhir (Dari Kemenkeu)</h3>
+                <h3 class="font-bold text-lg mb-4">2. Menunggu Konfirmasi & Pencairan Akhir (SP2D Terbit)</h3>
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr>

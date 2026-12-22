@@ -312,7 +312,7 @@
                                                     : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'">
                                             <span class="flex h-5 w-5 items-center justify-center rounded-full text-xs"
                                                   :class="keputusanKppn === 'ACC_KPPN' ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-600'">✓</span>
-                                            <span>ACC KPPN (Selesai)</span>
+                                            <span>{{ $pengajuan->metode_pembayaran === 'LS_PIHAK_KETIGA' ? 'ACC KPPN (Selesai)' : 'ACC KPPN (Ke Bendahara)' }}</span>
                                         </button>
 
                                         <button type="button"
@@ -330,10 +330,14 @@
                                     @error('keputusan')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                                 </div>
 
-                                {{-- FORM ACC KPPN (PENGAJUAN SELESAI) --}}
+                                {{-- FORM ACC KPPN --}}
                                 <div x-show="keputusanKppn === 'ACC_KPPN'" class="space-y-4">
                                     <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900">
-                                        🎉 <strong>ACC KPPN:</strong> Surat Perintah Pencairan Dana (SP2D) telah terbit dari KPPN. Status pengajuan menjadi <strong>SELESAI</strong>.
+                                        @if ($pengajuan->metode_pembayaran === 'LS_PIHAK_KETIGA')
+                                            🎉 <strong>ACC KPPN (LS Pihak Ketiga):</strong> Surat Perintah Pencairan Dana (SP2D) telah terbit dari KPPN. Karena metode ini adalah LS Pihak Ketiga, status pengajuan langsung menjadi <strong>SELESAI</strong>.
+                                        @else
+                                            ✅ <strong>ACC KPPN (LS Bendahara):</strong> Surat Perintah Pencairan Dana (SP2D) telah terbit dari KPPN. Pengajuan akan <strong>diteruskan ke Bendahara</strong> untuk konfirmasi dan pencairan dana kepada penerima.
+                                        @endif
                                     </div>
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -365,7 +369,7 @@
                                         </a>
 
                                         <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 shadow transition">
-                                            ✓ ACC KPPN (Pengajuan Selesai)
+                                            {{ $pengajuan->metode_pembayaran === 'LS_PIHAK_KETIGA' ? '✓ ACC KPPN (Pengajuan Selesai)' : '✓ ACC KPPN (Teruskan ke Bendahara)' }}
                                         </button>
                                     </div>
                                 </div>
@@ -415,6 +419,39 @@
 
                             @if ($ppspmTerakhir?->no_sp2d)
                                 <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-xs text-left text-emerald-900 max-w-sm mx-auto">
+                                    <p><strong>No. SP2D:</strong> {{ $ppspmTerakhir->no_sp2d }}</p>
+                                    <p class="mt-1"><strong>Tgl. SP2D:</strong> {{ $ppspmTerakhir->tgl_sp2d ? \Carbon\Carbon::parse($ppspmTerakhir->tgl_sp2d)->format('d M Y') : '-' }}</p>
+                                    @if ($ppspmTerakhir->catatan)
+                                        <p class="mt-1"><strong>Catatan:</strong> {{ $ppspmTerakhir->catatan }}</p>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <div class="pt-2">
+                                <a href="{{ route('ppspm.pengajuan.index', ['tab' => 'selesai']) }}"
+                                   class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                    ← Kembali ke Daftar Pengajuan
+                                </a>
+                            </div>
+                        </div>
+
+                    {{-- ======================================================= --}}
+                    {{-- KASUS 3B: MENUNGGU PENCAIRAN OLEH BENDAHARA (LS BENDAHARA) --}}
+                    {{-- ======================================================= --}}
+                    @elseif ($pengajuan->status->kode_status === 'PROSES_KONFIRMASI_BENDAHARA')
+                        <div class="py-6 text-center space-y-4">
+                            <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-blue-600 text-3xl font-bold">
+                                ✓
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 text-lg">Diteruskan ke Bendahara</h4>
+                                <p class="text-sm text-gray-500 mt-1">
+                                    KPPN telah menyetujui (SP2D terbit). Saat ini menunggu <strong>Bendahara</strong> melakukan pencairan dana kepada penerima.
+                                </p>
+                            </div>
+
+                            @if ($ppspmTerakhir?->no_sp2d)
+                                <div class="rounded-lg bg-blue-50 border border-blue-200 p-4 text-xs text-left text-blue-900 max-w-sm mx-auto">
                                     <p><strong>No. SP2D:</strong> {{ $ppspmTerakhir->no_sp2d }}</p>
                                     <p class="mt-1"><strong>Tgl. SP2D:</strong> {{ $ppspmTerakhir->tgl_sp2d ? \Carbon\Carbon::parse($ppspmTerakhir->tgl_sp2d)->format('d M Y') : '-' }}</p>
                                     @if ($ppspmTerakhir->catatan)
